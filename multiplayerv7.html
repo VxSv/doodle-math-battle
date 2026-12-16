@@ -1,0 +1,3370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doodle Math Battle — 1st Grade Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --paper-bg: #fdfbf7;
+      --grid-line: rgba(148, 184, 219, 0.34);
+      --margin-red: rgba(239, 108, 108, 0.42);
+      --ink: #232734;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      color: var(--ink);
+      background-color: var(--paper-bg);
+      background-image:
+        linear-gradient(90deg, transparent 54px, var(--margin-red) 54px, var(--margin-red) 56px, transparent 56px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    /* Hand-drawn sketchy borders & tactile press shadows */
+    .doodle-box {
+      background: #ffffff;
+      border: 3.5px solid var(--ink);
+      border-radius: 18px 22px 19px 24px / 22px 18px 23px 19px;
+      box-shadow: 5px 5px 0px var(--ink);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease;
+    }
+
+    .doodle-box-lg {
+      background: #ffffff;
+      border: 4px solid var(--ink);
+      border-radius: 22px 26px 23px 28px / 26px 22px 27px 23px;
+      box-shadow: 6px 6px 0px var(--ink);
+    }
+
+    .doodle-btn {
+      cursor: pointer;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+
+    .doodle-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 6px 7px 0px var(--ink);
+    }
+
+    .doodle-btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .doodle-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Rotary encoder highlight ring */
+    .rotary-focus {
+      outline: 5px dashed #f59e0b !important;
+      outline-offset: 5px;
+      transform: translateY(-4px) scale(1.03) !important;
+      z-index: 20;
+    }
+
+    /* Sprite animations */
+    @keyframes doodleFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-5px) rotate(1.5deg); }
+    }
+
+    @keyframes heroLunge {
+      0% { transform: translateX(0) scale(1); }
+      40% { transform: translateX(46px) rotate(8deg) scale(1.12); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    @keyframes enemyHurt {
+      0%, 100% { transform: translateX(0) rotate(0deg); filter: none; }
+      20% { transform: translateX(14px) rotate(6deg); filter: brightness(1.4) saturate(2); }
+      45% { transform: translateX(-12px) rotate(-5deg); }
+      70% { transform: translateX(8px) rotate(3deg); }
+    }
+
+    @keyframes popDamage {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.5); }
+      25% { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+      80% { opacity: 1; transform: translate(-50%, -44px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -60px) scale(0.9); }
+    }
+
+    @keyframes cardDeal {
+      0% { opacity: 0; transform: translateY(24px) scale(0.85) rotate(-4deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+
+    @keyframes controllerSpin {
+      0%, 100% { transform: rotate(-8deg) scale(1); }
+      50% { transform: rotate(8deg) scale(1.06); }
+    }
+
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.88); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+      82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -10px) scale(0.94); }
+    }
+
+    /* Helper dot counting animations (inspired by Go Fish Ten-Frame hintPop) */
+    @keyframes dotCountPop {
+      0% { transform: scale(0.75); background-color: #fef08a; border-color: #eab308; }
+      50% { transform: scale(1.2); background-color: #fde047; border-color: #ca8a04; }
+      100% { transform: scale(1); background-color: #ffffff; border-color: #232734; }
+    }
+
+    @keyframes dotRemovePop {
+      0% { transform: scale(1); background-color: #fecdd3; border-color: #f43f5e; }
+      45% { transform: scale(1.18); background-color: #fda4af; border-color: #e11d48; }
+      100% { transform: scale(0.95); background-color: #fff1f2; border-color: #fda4af; }
+    }
+
+    @keyframes dotFinishGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+      50% { transform: scale(1.08); box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.55); }
+    }
+
+    .dot-slot-counted {
+      animation: dotCountPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .dot-slot-removed {
+      animation: dotRemovePop 0.36s ease-out forwards;
+    }
+
+    .dot-slot-finish {
+      animation: dotFinishGlow 0.55s ease-in-out 2;
+    }
+
+    .animate-doodle-float {
+      animation: doodleFloat 2.4s ease-in-out infinite;
+    }
+
+    .animate-hero-lunge {
+      animation: heroLunge 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .animate-enemy-hurt {
+      animation: enemyHurt 0.48s ease-in-out;
+    }
+
+    .damage-popup {
+      animation: popDamage 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .card-deal {
+      animation: cardDeal 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+
+    .animate-controller-pass {
+      animation: controllerSpin 1.4s ease-in-out infinite;
+    }
+
+    .sound-toast-anim {
+      animation: toastPop 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Card ring palette */
+    .ring-num-1, .ring-num-6 { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
+    .ring-num-2, .ring-num-7 { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; }
+    .ring-num-3, .ring-num-8 { border-color: #22c55e; background: #f0fdf4; color: #15803d; }
+    .ring-num-4, .ring-num-9 { border-color: #a855f7; background: #faf5ff; color: #7e22ce; }
+    .ring-num-5, .ring-num-10 { border-color: #f97316; background: #fff7ed; color: #c2410c; }
+  </style>
+</head>
+<body class="p-3 sm:p-5 md:p-6">
+
+  <!-- ==================== GLOBAL MUTE / UNMUTE FLASH POP-UP ==================== -->
+  <div id="sound-status-toast-container" class="fixed top-6 left-1/2 z-[60] pointer-events-none"></div>
+
+  <!-- ==================== HOME SCREEN ==================== -->
+  <main id="screen-home" class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[88vh] gap-6">
+    <!-- Top Utility Bar on Home Screen -->
+    <div class="w-full flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="home-sound-btn" data-home-rotary="5" onclick="toggleSound()" class="doodle-box doodle-btn px-4 py-2.5 flex items-center gap-2 font-display font-bold text-lg bg-amber-100">
+          <span id="home-sound-icon">🔊</span>
+          <span id="home-sound-label">Sound On</span>
+        </button>
+        <button id="home-lang-btn" data-home-rotary="6" onclick="toggleLanguage()" class="doodle-box doodle-btn px-4 py-2.5 flex items-center gap-2 font-display font-bold text-lg bg-sky-100">
+          <span>🌎</span>
+          <span id="home-lang-label">Español</span>
+        </button>
+        <button id="home-howto-btn" data-home-rotary="7" onclick="openHowToPlayModal()" class="doodle-box doodle-btn px-4 py-2.5 flex items-center gap-2 font-display font-bold text-lg bg-purple-100">
+          <span>❓</span>
+          <span id="home-howto-label">How to Play</span>
+        </button>
+      </div>
+
+      <button id="home-hid-btn" data-home-rotary="8" onclick="connectTidbitHID()" class="doodle-box doodle-btn px-4 py-2.5 flex items-center gap-2 font-display font-bold text-lg bg-emerald-100">
+        <span>🎛️</span>
+        <span id="home-hid-label">Connect TIDBIT</span>
+      </button>
+    </div>
+
+    <!-- Title Banner (Enlarged Text & Sprites, Yellow Tag Removed) -->
+    <div class="doodle-box-lg w-full p-7 sm:p-10 text-center bg-yellow-50 relative overflow-hidden">
+      <h1 id="title-main" class="font-display font-bold text-5xl sm:text-7xl text-slate-900 tracking-tight leading-tight">
+        Doodle Math Battle!
+      </h1>
+      <p id="title-sub" class="text-2xl sm:text-3xl text-slate-700 mt-3 leading-snug">
+        Build equations to match the Goal Number and defeat the Sketch Monsters!
+      </p>
+
+      <!-- All 4 Doodle Heroes & Monster Preview -->
+      <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-10 mt-7">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="w-20 h-24 sm:w-24 sm:h-28 animate-doodle-float" id="home-p1-preview"></div>
+          <div class="w-20 h-24 sm:w-24 sm:h-28 animate-doodle-float" style="animation-delay: 0.15s;" id="home-p2-preview"></div>
+          <div class="w-20 h-24 sm:w-24 sm:h-28 animate-doodle-float" style="animation-delay: 0.3s;" id="home-p3-preview"></div>
+          <div class="w-20 h-24 sm:w-24 sm:h-28 animate-doodle-float" style="animation-delay: 0.45s;" id="home-p4-preview"></div>
+        </div>
+        <div class="font-display font-bold text-3xl sm:text-5xl text-amber-600 bg-white px-5 py-2.5 rounded-2xl border-4 border-slate-800 shadow-[5px_5px_0_#232734]">
+          VS
+        </div>
+        <div class="w-28 h-28 sm:w-36 sm:h-36 animate-doodle-float" style="animation-delay: 0.4s;" id="home-monster-preview"></div>
+      </div>
+    </div>
+
+    <!-- Level Selector Grid (Goal Numbers intentionally hidden on level icons) -->
+    <div class="doodle-box-lg w-full p-5 sm:p-6 bg-white">
+      <h2 id="choose-level-heading" class="font-display font-bold text-2xl sm:text-3xl text-center mb-4">
+        Choose Your Level
+      </h2>
+      <div id="level-select-grid" class="grid grid-cols-1 sm:grid-cols-5 gap-3 sm:gap-4"></div>
+    </div>
+  </main>
+
+  <!-- ==================== GAMEPLAY SCREEN ==================== -->
+  <main id="screen-game" class="hidden max-w-5xl mx-auto flex flex-col gap-4 sm:gap-5">
+
+    <!-- TOP BAR: Enlarged Home & Pause on Top-Left, Large Level Badge on Top-Right -->
+    <header class="w-full flex flex-wrap items-center justify-between gap-4">
+      <!-- Top-Left: Large Home (Door) and Pause Buttons -->
+      <div class="flex items-center gap-4 sm:gap-5">
+        <button
+          id="btn-home"
+          onclick="goHome()"
+          class="doodle-box-lg doodle-btn bg-rose-100 hover:bg-rose-200 px-5 py-3.5 sm:px-7 sm:py-4 flex items-center gap-3 font-display font-bold text-xl sm:text-2xl text-slate-900"
+          title="Home (Esc)"
+        >
+          <!-- Door SVG Icon -->
+          <svg class="w-7 h-7 sm:w-8 sm:h-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" />
+            <path d="M3 21h18" />
+            <circle cx="15" cy="12" r="1.3" fill="currentColor" />
+          </svg>
+          <span id="label-home">Home</span>
+        </button>
+
+        <button
+          id="btn-pause"
+          onpointerdown="startPauseHold(event)"
+          onpointerup="endPauseHold(event)"
+          onpointerleave="cancelPauseHold()"
+          onpointercancel="cancelPauseHold()"
+          class="doodle-box-lg doodle-btn bg-amber-200 hover:bg-amber-300 px-5 py-3.5 sm:px-7 sm:py-4 flex items-center gap-3 font-display font-bold text-xl sm:text-2xl text-slate-900"
+          title="Tap: Settings | Hold 1.5s: Restart Level"
+        >
+          <!-- Pause SVG Icon -->
+          <svg class="w-7 h-7 sm:w-8 sm:h-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4.5" height="16" rx="1.5" fill="currentColor" />
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1.5" fill="currentColor" />
+          </svg>
+          <span id="label-pause">Pause</span>
+        </button>
+      </div>
+
+      <!-- Top-Right: Large Prominent Level Badge -->
+      <div class="doodle-box-lg bg-indigo-100 px-6 py-3 sm:px-8 sm:py-4 flex items-center gap-3.5 ml-auto">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-indigo-500 text-white border-3 border-slate-900 flex items-center justify-center font-display font-bold text-2xl sm:text-3xl shadow-[3px_3px_0_#232734]">
+          ★
+        </div>
+        <div class="text-right">
+          <div id="hud-level-title" class="font-display font-bold text-2xl sm:text-3xl text-slate-900 leading-none">
+            LEVEL 1
+          </div>
+          <div id="hud-level-op-badge" class="font-display font-bold text-sm sm:text-base text-indigo-800 mt-1">
+            Addition Only (+)
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- BATTLE ARENA: Doodle Hero Squad vs. Sketch Monster -->
+    <section class="doodle-box-lg bg-white/95 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 items-center gap-4 relative">
+      <!-- Hero Side (1 to 4 Doodle Players) -->
+      <div class="flex flex-col items-center text-center">
+        <div id="hero-squad-container" class="flex items-end justify-center gap-1.5 sm:gap-2 min-h-[112px]"></div>
+        <div id="active-player-pill" class="mt-1.5 px-4 py-1 rounded-full bg-slate-900 text-white border-2 border-slate-900 font-display font-bold text-base sm:text-lg shadow-[2px_2px_0_#94a3b8]">
+          Player 1's Turn
+        </div>
+      </div>
+
+      <!-- Center Battle Status / Toast -->
+      <div class="flex flex-col items-center justify-center text-center px-2">
+        <div id="battle-banner" class="doodle-box bg-yellow-50 px-4 py-2.5 w-full font-display font-semibold text-lg sm:text-xl text-slate-800">
+          Make 6 using up to 2 cards!
+        </div>
+        <div id="rotation-indicator" class="mt-2 text-base sm:text-lg font-bold text-slate-600">
+          Hand Rotation 1 / 1
+        </div>
+      </div>
+
+      <!-- Enemy Side -->
+      <div class="flex flex-col items-center text-center relative">
+        <div id="damage-popup-anchor" class="relative">
+          <div id="enemy-sprite" class="w-24 h-24 sm:w-28 sm:h-28 animate-doodle-float" style="animation-delay: 0.35s;"></div>
+        </div>
+        <div id="enemy-name-label" class="font-display font-bold text-lg sm:text-xl text-slate-900 mt-1">
+          Scribble Slime
+        </div>
+        <!-- Enemy HP Bar -->
+        <div class="w-full max-w-[240px] mt-1.5">
+          <div class="flex justify-between font-display font-bold text-sm sm:text-base mb-0.5 px-1">
+            <span id="enemy-hp-word">HP</span>
+            <span id="enemy-hp-text">4 / 4</span>
+          </div>
+          <div id="enemy-hp-segments" class="w-full h-5 bg-slate-200 rounded-full border-3 border-slate-900 overflow-hidden flex p-0.5 gap-0.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAST EQUATIONS BUTTON (LEFT) & GOAL NUMBER / MAX CARDS (RIGHT) FULL-WIDTH ROW -->
+    <section aria-label="Past Equations, Goal, and Max Cards" class="w-full grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+      <!-- Past Equations Button (Left) -->
+      <button
+        id="btn-past-equations"
+        data-rotary="past-equations"
+        onclick="openPastEquationsModal()"
+        class="md:col-span-5 doodle-box-lg doodle-btn bg-indigo-50 hover:bg-indigo-100 px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4 text-left"
+      >
+        <div class="flex items-center gap-3.5">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-indigo-400 border-4 border-slate-900 shadow-[3px_3px_0_#232734] flex items-center justify-center text-3xl sm:text-4xl shrink-0">
+            📜
+          </div>
+          <div>
+            <div id="past-equations-title" class="font-display font-bold text-xl sm:text-2xl text-slate-900 uppercase tracking-wide leading-tight">
+              Past Equations
+            </div>
+            <div id="past-equations-sub" class="text-base sm:text-lg text-indigo-800 font-bold mt-0.5">
+              Tap to view history
+            </div>
+          </div>
+        </div>
+        <div
+          id="past-equations-count"
+          class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white border-3 border-slate-900 shadow-[3px_3px_0_#232734] flex items-center justify-center font-display font-bold text-2xl sm:text-3xl text-slate-900 shrink-0"
+        >
+          0
+        </div>
+      </button>
+
+      <!-- Goal Number & Max Cards Box (Right) -->
+      <div class="md:col-span-7 doodle-box-lg bg-gradient-to-r from-amber-100 via-yellow-50 to-sky-100 px-5 py-4 sm:px-7 sm:py-5 flex flex-wrap items-center justify-center gap-6 sm:gap-10">
+        <!-- Goal Number Medallion -->
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-amber-400 border-4 border-slate-900 shadow-[4px_4px_0_#232734] flex items-center justify-center font-display font-bold text-4xl sm:text-5xl text-slate-900" id="goal-number-value">
+            6
+          </div>
+          <div>
+            <div id="goal-number-title" class="font-display font-bold text-xl sm:text-2xl text-slate-900 uppercase tracking-wide leading-tight">
+              Goal Number
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="hidden sm:block w-1 h-14 bg-slate-800/25 rounded-full"></div>
+
+        <!-- Max Cards Medallion -->
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-sky-400 border-4 border-slate-900 shadow-[4px_4px_0_#232734] flex items-center justify-center font-display font-bold text-4xl sm:text-5xl text-white" id="max-cards-value">
+            2
+          </div>
+          <div>
+            <div id="max-cards-title" class="font-display font-bold text-xl sm:text-2xl text-slate-900 uppercase tracking-wide leading-tight">
+              Max Cards
+            </div>
+            <div id="max-cards-icons" class="flex items-center gap-1.5 mt-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EQUATION BUILDER BOX -->
+    <section class="doodle-box-lg bg-white p-4 sm:p-6 flex flex-col items-center gap-4">
+      <!-- Equation Slots Row -->
+      <div id="equation-slots" class="w-full flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 min-h-[84px]"></div>
+
+      <!-- Operation Controls & Action Buttons Row -->
+      <div class="w-full flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2 border-t-2 border-dashed border-slate-300">
+        <!-- Dynamic Operator Buttons (+ only on L1-2, - only on L3-4, both + and - on L5) -->
+        <div id="operator-buttons-container" class="flex items-center gap-3"></div>
+
+        <!-- Undo Last Change (Trash Can) -->
+        <button
+          id="btn-undo"
+          data-rotary="undo"
+          onclick="undoLastToken()"
+          class="doodle-box doodle-btn bg-orange-100 hover:bg-orange-200 px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-2 font-display font-bold text-lg sm:text-xl text-slate-900"
+          title="Undo Last (Backspace)"
+        >
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+          <span id="label-undo">Undo</span>
+        </button>
+
+        <!-- Clear Equation (Mug / Reset) -->
+        <button
+          id="btn-clear"
+          data-rotary="clear"
+          onclick="clearEquation()"
+          class="doodle-box doodle-btn bg-slate-100 hover:bg-slate-200 px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-2 font-display font-bold text-lg sm:text-xl text-slate-900"
+          title="Reset Equation (Delete / C)"
+        >
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+            <line x1="6" y1="2" x2="6" y2="4"></line>
+            <line x1="10" y1="2" x2="10" y2="4"></line>
+            <line x1="14" y1="2" x2="14" y2="4"></line>
+          </svg>
+          <span id="label-clear">Clear</span>
+        </button>
+
+        <!-- Attack! Submit Button -->
+        <button
+          id="btn-attack"
+          data-rotary="attack"
+          onclick="submitEquation()"
+          disabled
+          class="doodle-box doodle-btn bg-emerald-400 hover:bg-emerald-500 px-6 py-3 sm:px-8 sm:py-3.5 flex items-center gap-2 font-display font-bold text-xl sm:text-2xl text-slate-900"
+        >
+          <span>⚔️</span>
+          <span id="label-attack">Attack!</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- PLAYER HAND CARDS -->
+    <section class="w-full">
+      <div id="hand-cards-grid" class="grid grid-cols-5 gap-2.5 sm:gap-4 max-w-4xl mx-auto"></div>
+    </section>
+  </main>
+
+  <!-- ==================== PAST EQUATIONS POP-UP MODAL (NEWEST TO OLDEST + HELPER DOT ANIMATION) ==================== -->
+  <div id="past-equations-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="doodle-box-lg bg-white w-full max-w-xl p-5 sm:p-6 flex flex-col gap-4 my-auto">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">📜</span>
+          <div>
+            <h2 id="past-modal-title" class="font-display font-bold text-2xl sm:text-3xl text-slate-900 leading-tight">
+              Past Equations
+            </h2>
+            <div id="past-modal-sub" class="text-base sm:text-lg text-slate-600 font-bold">
+              Newest to oldest • Tap an equation to count the dots!
+            </div>
+          </div>
+        </div>
+        <button onclick="closePastEquationsModal()" class="doodle-box doodle-btn bg-rose-100 hover:bg-rose-200 px-3.5 py-1.5 font-display font-bold text-xl shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Interactive Helper Dot Counting Visualizer (Shown when an equation is clicked) -->
+      <div id="past-visualizer-panel" class="hidden doodle-box bg-sky-50 p-4 flex flex-col items-center gap-3">
+        <!-- Equation Term Pills (active step lights up) -->
+        <div id="past-viz-equation-tokens" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"></div>
+
+        <!-- Step Caption + Running Count Pill -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <div id="past-viz-status" class="px-3.5 py-1 rounded-full bg-amber-200 border-2 border-slate-900 font-display font-bold text-base sm:text-lg text-slate-900">
+            Counting dots...
+          </div>
+          <div id="past-viz-total-pill" class="px-3.5 py-1 rounded-full bg-white border-2 border-slate-900 font-display font-bold text-base sm:text-lg text-indigo-800">
+            Total: 0
+          </div>
+        </div>
+
+        <!-- Dynamic Ten-Frame(s) for Helper Dots -->
+        <div id="past-viz-frames" class="w-full max-w-[360px] flex flex-col gap-2"></div>
+
+        <!-- Replay Button -->
+        <button
+          id="past-viz-replay-btn"
+          data-past-rotary="replay"
+          onclick="replaySelectedPastEquation()"
+          class="doodle-box doodle-btn bg-amber-300 hover:bg-amber-400 px-4 py-1.5 font-display font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2"
+        >
+          <span>🔄</span>
+          <span id="past-viz-replay-label">Replay Counting</span>
+        </button>
+      </div>
+
+      <!-- Clickable List of Past Equations (Newest to Oldest) -->
+      <div id="past-modal-list" class="flex flex-col gap-2.5 max-h-[38vh] overflow-y-auto pr-1 py-1"></div>
+
+      <button id="past-modal-close-btn" data-past-rotary="close" onclick="closePastEquationsModal()" class="doodle-box doodle-btn bg-amber-300 hover:bg-amber-400 py-3 px-6 font-display font-bold text-xl mt-0.5">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PLAYER COUNT SELECT MODAL (1-4 PLAYERS) ==================== -->
+  <div id="player-select-modal" class="hidden fixed inset-0 z-40 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="doodle-box-lg bg-yellow-50 w-full max-w-2xl p-6 sm:p-8 flex flex-col items-center gap-5 relative">
+      <button
+        onclick="closePlayerSelectModal()"
+        class="doodle-box doodle-btn bg-rose-100 hover:bg-rose-200 px-3.5 py-1.5 font-display font-bold text-xl absolute top-4 right-4"
+        title="Back (Esc)"
+      >
+        ✕
+      </button>
+
+      <div class="text-center">
+        <div id="ps-level-badge" class="inline-block px-4 py-1 rounded-full bg-indigo-200 border-2 border-slate-900 font-display font-bold text-base sm:text-lg mb-1">
+          LEVEL 1
+        </div>
+        <h2 id="ps-modal-title" class="font-display font-bold text-3xl sm:text-4xl text-slate-900">
+          How Many Players?
+        </h2>
+        <p id="ps-modal-sub" class="text-lg sm:text-xl text-slate-700 mt-1">
+          Choose 1 to 4 players, then press Start!
+        </p>
+      </div>
+
+      <!-- 1 to 4 Player Choice Cards -->
+      <div id="player-count-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full"></div>
+
+      <!-- Confirm Start Button -->
+      <button
+        id="ps-start-btn"
+        data-ps-rotary="start"
+        onclick="confirmStartSelectedLevel()"
+        class="doodle-box-lg doodle-btn bg-emerald-400 hover:bg-emerald-500 px-10 py-4 flex items-center justify-center gap-3 font-display font-bold text-2xl sm:text-3xl text-slate-900 w-full sm:w-auto min-w-[240px]"
+      >
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6,4 20,12 6,20" stroke="#232734" stroke-width="2" stroke-linejoin="round" />
+        </svg>
+        <span id="ps-start-label">Start</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MULTIPLAYER PASS CONTROLLER MODAL ==================== -->
+  <div id="pass-turn-modal" class="hidden fixed inset-0 z-40 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="doodle-box-lg bg-white w-full max-w-md p-6 sm:p-8 text-center flex flex-col items-center gap-4">
+      <div id="pass-damage-pill" class="px-4 py-1 rounded-full bg-rose-100 border-2 border-slate-900 font-display font-bold text-lg text-rose-700">
+        Great Attack!
+      </div>
+
+      <!-- Next Player Doodle Sprite + Controller Icon -->
+      <div class="flex items-center justify-center gap-4 my-1">
+        <div id="pass-next-avatar" class="w-24 h-28 animate-doodle-float"></div>
+        <div class="text-5xl animate-controller-pass">🎛️</div>
+      </div>
+
+      <h2 id="pass-turn-title" class="font-display font-bold text-3xl sm:text-4xl text-slate-900">
+        Player 2's Turn!
+      </h2>
+
+      <p id="pass-turn-sub" class="text-xl sm:text-2xl text-slate-700 leading-snug">
+        Rotate the controller to <strong>Player 2</strong>, then press the rotary encoder to confirm!
+      </p>
+
+      <button
+        id="pass-confirm-btn"
+        onclick="confirmPassTurn()"
+        class="doodle-box-lg doodle-btn bg-amber-300 hover:bg-amber-400 px-7 py-4 w-full font-display font-bold text-xl sm:text-2xl text-slate-900 flex items-center justify-center gap-2.5 mt-1 rotary-focus"
+      >
+        <span>🔘</span>
+        <span id="pass-confirm-label">Player 2 Ready!</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE HOLD-TO-RESTART POPUP ==================== -->
+  <div id="pause-hold-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 pointer-events-none">
+    <div class="doodle-box-lg bg-white w-full max-w-sm p-6 sm:p-8 text-center flex flex-col items-center gap-4">
+      <!-- Empty Circle that fills smoothly with Red from 0.5s to 1.5s -->
+      <div class="relative w-28 h-28 flex items-center justify-center">
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <!-- Outer white background circle -->
+          <circle cx="50" cy="50" r="44" fill="#ffffff" stroke="#232734" stroke-width="5" />
+          <!-- Pie wedge path that fills with red clockwise -->
+          <path id="pause-hold-fill-path" d="" fill="#ef4444" />
+          <!-- Crisp ink ring on top -->
+          <circle cx="50" cy="50" r="44" fill="none" stroke="#232734" stroke-width="5" />
+        </svg>
+      </div>
+
+      <p id="pause-hold-text" class="font-display font-bold text-2xl text-slate-900 leading-snug">
+        Holding for 1.0 sec to restart level
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE / SETTINGS MENU MODAL ==================== -->
+  <div id="pause-modal" class="hidden fixed inset-0 z-40 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="doodle-box-lg bg-amber-50 w-full max-w-md p-6 sm:p-7 flex flex-col gap-4 relative">
+      <div class="text-center">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-300 border-3 border-slate-900 mb-2 shadow-[3px_3px_0_#232734]">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4.5" height="16" rx="1.5" />
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1.5" />
+          </svg>
+        </div>
+        <h2 id="pause-modal-title" class="font-display font-bold text-3xl text-slate-900">
+          Game Paused
+        </h2>
+        <p id="pause-modal-sub" class="text-lg text-slate-700">
+          Settings & Level Options
+        </p>
+      </div>
+
+      <div id="pause-menu-buttons" class="flex flex-col gap-3 mt-1">
+        <!-- 0: Resume -->
+        <button id="pause-resume-btn" data-pause-rotary="0" onclick="closePauseModal()" class="doodle-box doodle-btn bg-emerald-300 hover:bg-emerald-400 py-3 px-5 font-display font-bold text-xl flex items-center justify-center gap-2.5">
+          <span>▶️</span>
+          <span id="pause-resume-label">Resume Game</span>
+        </button>
+
+        <!-- 1: Restart Level -->
+        <button id="pause-restart-btn" data-pause-rotary="1" onclick="restartLevel()" class="doodle-box doodle-btn bg-orange-200 hover:bg-orange-300 py-3 px-5 font-display font-bold text-xl flex items-center justify-center gap-2.5">
+          <span>🔄</span>
+          <span id="pause-restart-label">Restart Level</span>
+        </button>
+
+        <!-- 2 & 3: Sound & Language 2-Col Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <button id="pause-sound-btn" data-pause-rotary="2" onclick="toggleSound()" class="doodle-box doodle-btn bg-white hover:bg-amber-100 py-3 px-3 font-display font-bold text-lg flex items-center justify-center gap-2">
+            <span id="pause-sound-icon">🔊</span>
+            <span id="pause-sound-label">Sound On</span>
+          </button>
+
+          <button id="pause-lang-btn" data-pause-rotary="3" onclick="toggleLanguage()" class="doodle-box doodle-btn bg-white hover:bg-sky-100 py-3 px-3 font-display font-bold text-lg flex items-center justify-center gap-2">
+            <span>🌎</span>
+            <span id="pause-lang-label">Español</span>
+          </button>
+        </div>
+
+        <!-- 4: Instructions -->
+        <button id="pause-howto-btn" data-pause-rotary="4" onclick="openHowToPlayModal()" class="doodle-box doodle-btn bg-purple-100 hover:bg-purple-200 py-3 px-5 font-display font-bold text-xl flex items-center justify-center gap-2.5">
+          <span>❓</span>
+          <span id="pause-howto-label">How to Play</span>
+        </button>
+
+        <!-- 5: Connect TIDBIT -->
+        <button id="pause-hid-btn" data-pause-rotary="5" onclick="connectTidbitHID()" class="doodle-box doodle-btn bg-sky-100 hover:bg-sky-200 py-3 px-5 font-display font-bold text-xl flex items-center justify-center gap-2.5">
+          <span>🎛️</span>
+          <span id="pause-hid-label">Connect TIDBIT</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HOW TO PLAY MODAL ==================== -->
+  <div id="howto-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="doodle-box-lg bg-white w-full max-w-lg p-6 sm:p-7 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 id="howto-title" class="font-display font-bold text-2xl sm:text-3xl text-slate-900">
+          How to Play
+        </h2>
+        <button onclick="closeHowToPlayModal()" class="doodle-box doodle-btn bg-rose-100 px-3.5 py-1.5 font-display font-bold text-xl">
+          ✕
+        </button>
+      </div>
+
+      <ul id="howto-list" class="space-y-2.5 text-lg sm:text-xl text-slate-800 list-disc pl-6">
+        <li>Look at the <strong>Goal Number</strong> and <strong>Max Cards</strong> above the equation box.</li>
+        <li>Pick number cards and use <strong>+</strong> (Levels 1–2), <strong>−</strong> (Levels 3–4), or <strong>+ / −</strong> (Level 5) to equal the Goal Number.</li>
+        <li>Press <strong>Attack!</strong> to deal 1 damage for each card in your equation!</li>
+        <li><strong>Multiplayer (1–4 Players):</strong> Pass the controller to the next player after each attack and press the knob to confirm!</li>
+        <li><strong>TIDBIT Controls:</strong> Turn knob to move, click knob / <strong>Enter</strong> to select, <strong>0–9</strong> for cards (<strong>0</strong> = 10), <strong>Backspace</strong> to undo, <strong>Delete</strong> to clear, hold <strong>Pause</strong> for 1.5s to restart.</li>
+      </ul>
+
+      <button id="howto-gotit-btn" onclick="closeHowToPlayModal()" class="doodle-box doodle-btn bg-amber-300 hover:bg-amber-400 py-3 px-6 font-display font-bold text-xl mt-1 rotary-focus">
+        Got It!
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== VICTORY / LEVEL COMPLETE MODAL ==================== -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="doodle-box-lg bg-yellow-50 w-full max-w-md p-6 sm:p-8 text-center flex flex-col items-center gap-4">
+      <div class="text-6xl">🏆</div>
+      <h2 id="victory-title" class="font-display font-bold text-3xl sm:text-4xl text-slate-900">
+        Level Complete!
+      </h2>
+      <p id="victory-sub" class="text-xl text-slate-700">
+        You defeated the Sketch Monster!
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3 w-full mt-2">
+        <button id="victory-next-btn" data-victory-rotary="0" onclick="nextLevel()" class="doodle-box doodle-btn bg-emerald-400 hover:bg-emerald-500 px-6 py-3.5 font-display font-bold text-xl flex-1">
+          Next Level ➡️
+        </button>
+        <button id="victory-home-btn" data-victory-rotary="1" onclick="goHome()" class="doodle-box doodle-btn bg-rose-100 hover:bg-rose-200 px-5 py-3.5 font-display font-bold text-xl">
+          Home
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. PLAYER METADATA & CURATED 5-LEVEL CONFIGURATION (PLAYERS 1-4)
+       ========================================================================== */
+    const PLAYERS = [
+      {
+        id: 1,
+        name: { en: 'Player 1', es: 'Jugador 1' },
+        stroke: '#1e222d',
+        badgeBg: 'bg-slate-800',
+        cardBg: 'bg-slate-100',
+        borderHex: '#1e222d'
+      },
+      {
+        id: 2,
+        name: { en: 'Player 2', es: 'Jugador 2' },
+        stroke: '#38bdf8',
+        badgeBg: 'bg-sky-500',
+        cardBg: 'bg-sky-100',
+        borderHex: '#0284c7'
+      },
+      {
+        id: 3,
+        name: { en: 'Player 3', es: 'Jugador 3' },
+        stroke: '#dc2626',
+        badgeBg: 'bg-red-600',
+        cardBg: 'bg-red-100',
+        borderHex: '#dc2626'
+      },
+      {
+        id: 4,
+        name: { en: 'Player 4', es: 'Jugador 4' },
+        stroke: '#65a30d',
+        badgeBg: 'bg-lime-600',
+        cardBg: 'bg-lime-100',
+        borderHex: '#65a30d'
+      }
+    ];
+
+    const LEVELS = [
+      {
+        id: 1,
+        goal: 6,
+        maxCards: 2,
+        enemyHp: 4,
+        ops: ['+'],
+        playerRotations: [
+          [[1, 2, 3, 4, 5]],
+          [[2, 3, 4, 3, 1]],
+          [[5, 1, 4, 2, 5]],
+          [[3, 3, 1, 5, 2]]
+        ],
+        enemyName: { en: 'Scribble Slime', es: 'Baba Garabato' },
+        monsterType: 'slime'
+      },
+      {
+        id: 2,
+        goal: 8,
+        maxCards: 3,
+        enemyHp: 10,
+        ops: ['+'],
+        playerRotations: [
+          [
+            [4, 4, 2, 3, 3],
+            [1, 7, 2, 2, 4]
+          ],
+          [
+            [5, 3, 1, 3, 4],
+            [6, 2, 1, 2, 5]
+          ],
+          [
+            [7, 1, 2, 3, 3],
+            [5, 3, 2, 2, 4]
+          ],
+          [
+            [6, 2, 1, 1, 6],
+            [4, 4, 1, 2, 5]
+          ]
+        ],
+        enemyName: { en: 'Doodle Dragon', es: 'Dragón Dibujo' },
+        monsterType: 'dragon'
+      },
+      {
+        id: 3,
+        goal: 2,
+        maxCards: 2,
+        enemyHp: 4,
+        ops: ['-'],
+        playerRotations: [
+          [[5, 3, 9, 7, 1]],
+          [[8, 6, 4, 2, 10]],
+          [[10, 8, 6, 4, 3]],
+          [[7, 5, 3, 1, 9]]
+        ],
+        enemyName: { en: 'Eraser Imp', es: 'Diablillo Borrador' },
+        monsterType: 'imp'
+      },
+      {
+        id: 4,
+        goal: 4,
+        maxCards: 3,
+        enemyHp: 10,
+        ops: ['-'],
+        playerRotations: [
+          [
+            [9, 5, 10, 4, 2],
+            [5, 1, 8, 3, 1]
+          ],
+          [
+            [8, 4, 9, 3, 2],
+            [10, 6, 7, 2, 1]
+          ],
+          [
+            [7, 3, 10, 5, 1],
+            [6, 2, 9, 4, 1]
+          ],
+          [
+            [10, 6, 8, 1, 3],
+            [9, 5, 7, 1, 2]
+          ]
+        ],
+        enemyName: { en: 'Paper Golem', es: 'Gólem de Papel' },
+        monsterType: 'golem'
+      },
+      {
+        id: 5,
+        goal: 6,
+        maxCards: 3,
+        enemyHp: 10,
+        ops: ['+', '-'],
+        playerRotations: [
+          [
+            [2, 4, 5, 9, 10],
+            [3, 3, 3, 6, 9]
+          ],
+          [
+            [1, 5, 8, 4, 2],
+            [9, 3, 7, 4, 3]
+          ],
+          [
+            [10, 4, 8, 5, 3],
+            [3, 3, 10, 6, 2]
+          ],
+          [
+            [8, 2, 9, 4, 1],
+            [4, 2, 7, 5, 4]
+          ]
+        ],
+        enemyName: { en: 'Ink Boss', es: 'Jefe de Tinta' },
+        monsterType: 'boss'
+      }
+    ];
+
+    /* ==========================================================================
+       2. BILINGUAL DICTIONARY (ENGLISH / ESPAÑOL)
+       ========================================================================== */
+    const I18N = {
+      en: {
+        titleMain: 'Doodle Math Battle!',
+        titleSub: 'Build equations to match the Goal Number and defeat the Sketch Monsters!',
+        chooseLevel: 'Choose Your Level',
+        home: 'Home',
+        pause: 'Pause',
+        soundOn: 'Sound On',
+        soundOff: 'Sound Off',
+        mutedPopup: 'Muted',
+        unmutedPopup: 'Unmuted',
+        switchLang: 'Español',
+        howToPlay: 'How to Play',
+        connectTidbit: 'Connect TIDBIT',
+        tidbitConnected: 'TIDBIT Connected',
+        levelWord: 'LEVEL',
+        opAddOnly: 'Addition Only (+)',
+        opSubOnly: 'Subtraction Only (−)',
+        opBoth: 'Add & Subtract (+ / −)',
+        pastEquations: 'Past Equations',
+        pastEquationsSub: 'Tap to view history',
+        pastEquationsOrder: 'Newest to oldest • Tap any equation to count dots!',
+        newestTag: 'Newest',
+        noPastEquations: 'No attacks yet! Land a hit to record your equations here.',
+        replayCounting: 'Replay Counting',
+        vizStart: (n) => `Start with ${n}`,
+        vizAdd: (n) => `Add ${n} more`,
+        vizSub: (n) => `Take away ${n}`,
+        vizTotal: (n) => `Total: ${n}`,
+        vizDone: (eq) => `${eq}!`,
+        closeBtn: 'Close',
+        goalNumber: 'Goal Number',
+        maxCards: 'Max Cards',
+        hpWord: 'HP',
+        undo: 'Undo',
+        clear: 'Clear',
+        attack: 'Attack!',
+        playerTurn: (pNum) => `Player ${pNum}'s Turn`,
+        handRotation: (pNum, cur, tot) => `Player ${pNum} • Hand ${cur} / ${tot}`,
+        bannerPrompt: (goal, max) => `Make ${goal} using up to ${max} cards!`,
+        bannerNewHand: 'Fresh cards dealt! Keep battling!',
+        bannerHit: (dmg) => `Great math! Dealt ${dmg} damage!`,
+        howManyPlayers: 'How Many Players?',
+        howManyPlayersSub: 'Choose 1 to 4 players, then press Start!',
+        playerCountLabel: (n) => (n === 1 ? '1 Player' : `${n} Players`),
+        startBtn: 'Start',
+        passDamageBadge: (pNum, dmg) => `Player ${pNum} dealt ${dmg} damage!`,
+        passTurnTitle: (pNum) => `Player ${pNum}'s Turn!`,
+        passTurnSub: (pNum) =>
+          `Rotate the controller to <strong>Player ${pNum}</strong>, then press the rotary encoder to confirm!`,
+        passConfirmBtn: (pNum) => `Player ${pNum} Ready!`,
+        holdRestartText: 'Holding for 1.0 sec to restart level',
+        pausedTitle: 'Game Paused',
+        pausedSub: 'Settings & Level Options',
+        resumeGame: 'Resume Game',
+        restartLevel: 'Restart Level',
+        victoryTitle: 'Level Complete!',
+        victorySub: 'You defeated the Sketch Monster!',
+        allClearTitle: 'Champion of the Notebook!',
+        allClearSub: 'You beat all 5 levels!',
+        nextLevel: 'Next Level ➡️',
+        playAgain: 'Play Level 1',
+        gotIt: 'Got It!',
+        howtoItems: [
+          'Look at the <strong>Goal Number</strong> and <strong>Max Cards</strong> above the equation box.',
+          'Pick number cards and use <strong>+</strong> (Levels 1–2), <strong>−</strong> (Levels 3–4), or <strong>+ / −</strong> (Level 5) to equal the Goal Number.',
+          'Press <strong>Attack!</strong> to deal 1 damage for each card in your equation!',
+          '<strong>Multiplayer (1–4 Players):</strong> Pass the controller to the next player after each attack and press the rotary encoder to confirm!',
+          '<strong>TIDBIT Controls:</strong> Turn knob to move, click knob / <strong>Enter</strong> to select, <strong>0–9</strong> for cards (<strong>0</strong> = 10), <strong>Backspace</strong> to undo, <strong>Delete</strong> to clear, hold <strong>Pause</strong> for 1.5s to restart.'
+        ]
+      },
+      es: {
+        titleMain: '¡Batalla Matemática!',
+        titleSub: '¡Arma ecuaciones iguales al Número Meta y vence a los Monstruos!',
+        chooseLevel: 'Elige tu Nivel',
+        home: 'Inicio',
+        pause: 'Pausa',
+        soundOn: 'Sonido Sí',
+        soundOff: 'Sonido No',
+        mutedPopup: 'Silenciado',
+        unmutedPopup: 'Con Sonido',
+        switchLang: 'English',
+        howToPlay: 'Cómo Jugar',
+        connectTidbit: 'Conectar TIDBIT',
+        tidbitConnected: 'TIDBIT Conectado',
+        levelWord: 'NIVEL',
+        opAddOnly: 'Solo Suma (+)',
+        opSubOnly: 'Solo Resta (−)',
+        opBoth: 'Suma y Resta (+ / −)',
+        pastEquations: 'Ecuaciones Pasadas',
+        pastEquationsSub: 'Toca para ver historial',
+        pastEquationsOrder: 'Más reciente primero • ¡Toca una para contar puntos!',
+        newestTag: 'Reciente',
+        noPastEquations: '¡Sin ataques aún! Haz un ataque para ver tus ecuaciones aquí.',
+        replayCounting: 'Repetir Conteo',
+        vizStart: (n) => `Empieza con ${n}`,
+        vizAdd: (n) => `Suma ${n} más`,
+        vizSub: (n) => `Quita ${n}`,
+        vizTotal: (n) => `Total: ${n}`,
+        vizDone: (eq) => `¡${eq}!`,
+        closeBtn: 'Cerrar',
+        goalNumber: 'Número Meta',
+        maxCards: 'Máx. Cartas',
+        hpWord: 'VIDA',
+        undo: 'Deshacer',
+        clear: 'Borrar',
+        attack: '¡Atacar!',
+        playerTurn: (pNum) => `Turno del Jugador ${pNum}`,
+        handRotation: (pNum, cur, tot) => `Jugador ${pNum} • Mano ${cur} / ${tot}`,
+        bannerPrompt: (goal, max) => `¡Forma ${goal} usando hasta ${max} cartas!`,
+        bannerNewHand: '¡Cartas nuevas! ¡Sigue luchando!',
+        bannerHit: (dmg) => `¡Excelente! ¡Hiciste ${dmg} de daño!`,
+        howManyPlayers: '¿Cuántos Jugadores?',
+        howManyPlayersSub: 'Elige de 1 a 4 jugadores y presiona Iniciar.',
+        playerCountLabel: (n) => (n === 1 ? '1 Jugador' : `${n} Jugadores`),
+        startBtn: 'Iniciar',
+        passDamageBadge: (pNum, dmg) => `¡Jugador ${pNum} hizo ${dmg} de daño!`,
+        passTurnTitle: (pNum) => `¡Turno del Jugador ${pNum}!`,
+        passTurnSub: (pNum) =>
+          `Pasa el control al <strong>Jugador ${pNum}</strong> y presiona la perilla para confirmar.`,
+        passConfirmBtn: (pNum) => `¡Jugador ${pNum} Listo!`,
+        holdRestartText: 'Mantén 1.0 seg para reiniciar el nivel',
+        pausedTitle: 'Juego en Pausa',
+        pausedSub: 'Ajustes y Opciones de Nivel',
+        resumeGame: 'Continuar',
+        restartLevel: 'Reiniciar Nivel',
+        victoryTitle: '¡Nivel Completado!',
+        victorySub: '¡Venciste al Monstruo de Papel!',
+        allClearTitle: '¡Campeón del Cuaderno!',
+        allClearSub: '¡Completaste los 5 niveles!',
+        nextLevel: 'Siguiente Nivel ➡️',
+        playAgain: 'Jugar Nivel 1',
+        gotIt: '¡Entendido!',
+        howtoItems: [
+          'Mira el <strong>Número Meta</strong> y <strong>Máx. Cartas</strong> arriba de la ecuación.',
+          'Elige cartas y usa <strong>+</strong> (Niveles 1–2), <strong>−</strong> (Niveles 3–4) o <strong>+ / −</strong> (Nivel 5) para igualar el Número Meta.',
+          '¡Presiona <strong>¡Atacar!</strong> para hacer 1 de daño por cada carta en tu ecuación!',
+          '<strong>Multijugador (1–4 Jugadores):</strong> ¡Pasa el control al siguiente jugador después de cada ataque y presiona la perilla para confirmar!',
+          '<strong>Controles TIDBIT:</strong> Gira la perilla para mover, presiona / <strong>Enter</strong> para elegir, <strong>0–9</strong> para cartas (<strong>0</strong> = 10), <strong>Backspace</strong> deshace, <strong>Delete</strong> borra, mantén <strong>Pausa</strong> 1.5s para reiniciar.'
+        ]
+      }
+    };
+
+    /* ==========================================================================
+       3. GAME STATE
+       ========================================================================== */
+    const state = {
+      screen: 'HOME', // 'HOME' | 'GAME'
+      lang: 'en',
+      sound: true,
+      paused: false,
+      spriteFrame: 0,
+      animateDeal: true, // Only animate cards when a fresh hand is dealt
+
+      // Rotary indices for Home, Player Select, Gameplay, Pause/Settings, Past Equations, and Victory
+      homeRotaryIndex: 0,      // 0..4 = Levels 1..5, 5..8 = Sound/Lang/HowTo/Connect
+      pauseRotaryIndex: 0,     // 0..5 = Pause menu buttons
+      pastModalRotaryIndex: 0, // Past equations buttons + Replay + Close
+      victoryRotaryIndex: 0,   // 0 = Next Level, 1 = Home
+
+      // Level & Multiplayer state
+      pendingLevelIndex: 0,
+      selectedPlayerCount: 1,
+      psRotaryIndex: 0, // 0..3 = 1..4 players, 4 = Start button
+
+      levelIndex: 0,
+      playerCount: 1,
+      currentPlayerIndex: 0,
+      playerStates: [],
+      passingTurn: false,
+      passModalOpenedAt: 0,
+
+      enemyHp: 4,
+      enemyMaxHp: 4,
+      tokens: [],
+      pastEquations: [],
+      selectedPastEqIdx: null, // Index in state.pastEquations currently being visualized
+      rotaryIndex: 0,
+      lastDigitBuffer: '',
+      lastDigitTime: 0,
+      hidDevice: null
+    };
+
+    /* ==========================================================================
+       4. WEB AUDIO API SYNTHESIZED SOUND EFFECTS & MUTE FLASH TOAST
+       ========================================================================== */
+    let audioCtx = null;
+    function playSound(type) {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'tick') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.045);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (type === 'pick') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 0.09);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'boop') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.12);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'attack') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(330, now);
+          osc.frequency.setValueAtTime(495, now + 0.08);
+          osc.frequency.setValueAtTime(660, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } else if (type === 'victory') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.1);
+            g.gain.setValueAtTime(0.16, now + idx * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.28);
+            o.start(now + idx * 0.1);
+            o.stop(now + idx * 0.1 + 0.3);
+          });
+        }
+      } catch (err) {
+        // Ignore audio errors if blocked before user gesture
+      }
+    }
+
+    function updateSoundButtonsUI() {
+      const t = I18N[state.lang];
+      const icon = state.sound ? '🔊' : '🔇';
+      const label = state.sound ? t.soundOn : t.soundOff;
+
+      const homeIcon = document.getElementById('home-sound-icon');
+      const homeLabel = document.getElementById('home-sound-label');
+      if (homeIcon) homeIcon.textContent = icon;
+      if (homeLabel) homeLabel.textContent = label;
+
+      const pauseIcon = document.getElementById('pause-sound-icon');
+      const pauseLabel = document.getElementById('pause-sound-label');
+      if (pauseIcon) pauseIcon.textContent = icon;
+      if (pauseLabel) pauseLabel.textContent = label;
+    }
+
+    function flashSoundStatusPopup() {
+      const container = document.getElementById('sound-status-toast-container');
+      if (!container) return;
+
+      const t = I18N[state.lang];
+      const icon = state.sound ? '🔊' : '🔇';
+      const text = state.sound ? t.unmutedPopup : t.mutedPopup;
+      const bgCls = state.sound ? 'bg-emerald-200' : 'bg-rose-200';
+
+      container.innerHTML = `
+        <div class="doodle-box-lg ${bgCls} sound-toast-anim px-6 py-3 flex items-center gap-3 font-display font-bold text-2xl sm:text-3xl text-slate-900 whitespace-nowrap">
+          <span>${icon}</span>
+          <span>${text}</span>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       5. USER'S 2-FRAME DOODLE CHARACTER SVGS
+       ========================================================================== */
+    function getPlayerDoodleSVG(playerIndex, frame = state.spriteFrame) {
+      const pIdx = playerIndex % 4;
+      const isF2 = frame === 1;
+
+      if (pIdx === 0) {
+        const c = '#1e222d';
+        return `
+          <svg viewBox="0 0 110 130" class="w-full h-full overflow-visible">
+            <path d="M52 13 Q57 8 61 14" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+            <circle cx="56" cy="29" r="16" fill="#ffffff" stroke="${c}" stroke-width="3.8"/>
+            <path d="M47 26 Q50 21 53 26" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M58 26 Q61 21 64 26" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M50 34 Q56 40 62 34" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="56" y1="45" x2="56" y2="85" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+            ${
+              isF2
+                ? `<path d="M36 53 L56 66 L76 46" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+                : `<path d="M33 49 L56 65 L78 44" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+            }
+            ${
+              isF2
+                ? `<path d="M56 85 L43 107" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+                   <path d="M56 85 L71 85 L68 95 L74 96" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+                : `<path d="M56 85 L39 112" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+                   <path d="M56 85 L74 85" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>`
+            }
+          </svg>
+        `;
+      }
+
+      if (pIdx === 1) {
+        const c = '#38bdf8';
+        return `
+          <svg viewBox="0 0 110 130" class="w-full h-full overflow-visible">
+            <path d="M50 12 Q57 6 63 13" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+            <circle cx="56" cy="29" r="16" fill="#ffffff" stroke="${c}" stroke-width="3.8"/>
+            <path d="M47 25 Q50 20 53 25" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M58 25 Q61 20 64 25" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M48 31 L64 31 Q56 42 48 31 Z" fill="#ffffff" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>
+            <line x1="56" y1="45" x2="56" y2="85" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+            ${
+              isF2
+                ? `<path d="M31 59 L56 65 L80 57" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+                : `<path d="M29 48 L56 65 L79 44" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+            }
+            ${
+              isF2
+                ? `<path d="M56 85 L43 108" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+                   <path d="M56 85 L72 86 L69 97" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+                : `<path d="M56 85 L38 113" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+                   <path d="M56 85 L75 86 L72 95" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+            }
+          </svg>
+        `;
+      }
+
+      if (pIdx === 2) {
+        const c = '#dc2626';
+        return `
+          <svg viewBox="0 0 110 130" class="w-full h-full overflow-visible">
+            <path d="M49 14 Q57 8 64 15" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+            <circle cx="56" cy="29" r="16" fill="#ffffff" stroke="${c}" stroke-width="3.8"/>
+            <path d="M45 25 Q49 30 53 25" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M59 25 Q63 30 67 25" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="56" cy="35" r="3.2" fill="#ffffff" stroke="${c}" stroke-width="3"/>
+            <line x1="56" y1="45" x2="56" y2="85" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+            ${
+              isF2
+                ? `<path d="M35 62 Q46 56 56 62 Q68 62 76 74" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>`
+                : `<path d="M34 59 Q46 53 56 60 Q68 60 77 72" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>`
+            }
+            ${
+              isF2
+                ? `<path d="M56 85 Q42 96 47 110" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+                   <path d="M56 85 Q65 98 73 108" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>`
+                : `<path d="M56 85 Q40 98 46 112" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>
+                   <path d="M56 85 Q67 97 75 107" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round"/>`
+            }
+          </svg>
+        `;
+      }
+
+      const c = '#65a30d';
+      return `
+        <svg viewBox="0 0 110 130" class="w-full h-full overflow-visible">
+          <path d="M38 18 L51 18 L51 12 L61 12 L61 18 L74 18 L74 46 L38 46 Z" fill="#ffffff" stroke="${c}" stroke-width="3.8" stroke-linejoin="round"/>
+          <path d="M46 29 Q49 24 52 29" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M60 29 Q63 24 66 29" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M49 36 Q56 42 63 36" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="56" y1="46" x2="56" y2="85" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+          ${
+            isF2
+              ? `<path d="M38 56 L38 66 L56 66 L76 66 L76 54" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+              : `<path d="M36 66 L56 66 L76 66 L76 52" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+          }
+          ${
+            isF2
+              ? `<path d="M56 85 L43 85 L43 96" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                 <path d="M56 85 L65 98 L65 112" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+              : `<path d="M56 85 L41 85 L41 97" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                 <path d="M56 85 L66 96 L66 112" fill="none" stroke="${c}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
+          }
+        </svg>
+      `;
+    }
+
+    function getMonsterSVG(type) {
+      if (type === 'slime') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <path d="M22 92 Q18 42 60 36 Q102 42 98 92 Q60 102 22 92 Z" fill="#86efac" stroke="#232734" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="46" cy="64" r="7" fill="#ffffff" stroke="#232734" stroke-width="3.5"/>
+            <circle cx="74" cy="64" r="7" fill="#ffffff" stroke="#232734" stroke-width="3.5"/>
+            <circle cx="45" cy="64" r="3" fill="#232734"/>
+            <circle cx="73" cy="64" r="3" fill="#232734"/>
+            <path d="M48 79 Q60 72 72 79" fill="none" stroke="#232734" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      if (type === 'dragon') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <polygon points="24,44 8,28 28,62" fill="#fca5a5" stroke="#232734" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="96,44 112,28 92,62" fill="#fca5a5" stroke="#232734" stroke-width="3.5" stroke-linejoin="round"/>
+            <rect x="28" y="34" width="64" height="60" rx="24" fill="#f87171" stroke="#232734" stroke-width="4"/>
+            <polygon points="44,34 50,18 56,34" fill="#fde047" stroke="#232734" stroke-width="3"/>
+            <polygon points="64,34 70,18 76,34" fill="#fde047" stroke="#232734" stroke-width="3"/>
+            <circle cx="46" cy="58" r="7" fill="#fff" stroke="#232734" stroke-width="3.5"/>
+            <circle cx="74" cy="58" r="7" fill="#fff" stroke="#232734" stroke-width="3.5"/>
+            <circle cx="45" cy="58" r="3" fill="#232734"/>
+            <circle cx="73" cy="58" r="3" fill="#232734"/>
+            <path d="M44 76 L52 70 L60 76 L68 70 L76 76" fill="none" stroke="#232734" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      if (type === 'imp') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <polygon points="34,38 22,16 48,30" fill="#c084fc" stroke="#232734" stroke-width="3.5"/>
+            <polygon points="86,38 98,16 72,30" fill="#c084fc" stroke="#232734" stroke-width="3.5"/>
+            <circle cx="60" cy="64" r="34" fill="#d8b4fe" stroke="#232734" stroke-width="4"/>
+            <circle cx="47" cy="58" r="6" fill="#fef08a" stroke="#232734" stroke-width="3"/>
+            <circle cx="73" cy="58" r="6" fill="#fef08a" stroke="#232734" stroke-width="3"/>
+            <circle cx="47" cy="58" r="2.5" fill="#232734"/>
+            <circle cx="73" cy="58" r="2.5" fill="#232734"/>
+            <path d="M45 76 Q60 86 75 76" fill="none" stroke="#232734" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      if (type === 'golem') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="24" y="28" width="72" height="68" rx="12" fill="#93c5fd" stroke="#232734" stroke-width="4"/>
+            <line x1="24" y1="50" x2="96" y2="50" stroke="#232734" stroke-width="3" stroke-dasharray="6 4"/>
+            <rect x="38" y="58" width="14" height="12" rx="3" fill="#ffffff" stroke="#232734" stroke-width="3"/>
+            <rect x="68" y="58" width="14" height="12" rx="3" fill="#ffffff" stroke="#232734" stroke-width="3"/>
+            <circle cx="45" cy="64" r="3" fill="#232734"/>
+            <circle cx="75" cy="64" r="3" fill="#232734"/>
+            <rect x="44" y="78" width="32" height="8" rx="3" fill="#232734"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 120 120" class="w-full h-full">
+          <polygon points="36,30 44,12 54,28 60,10 66,28 76,12 84,30" fill="#facc15" stroke="#232734" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M24 88 Q16 32 60 28 Q104 32 96 88 Q82 102 60 94 Q38 102 24 88 Z" fill="#334155" stroke="#232734" stroke-width="4"/>
+          <circle cx="46" cy="56" r="8" fill="#fef08a" stroke="#232734" stroke-width="3.5"/>
+          <circle cx="74" cy="56" r="8" fill="#fef08a" stroke="#232734" stroke-width="3.5"/>
+          <circle cx="46" cy="56" r="3.5" fill="#ef4444"/>
+          <circle cx="74" cy="56" r="3.5" fill="#ef4444"/>
+          <path d="M42 75 L50 69 L60 75 L70 69 L78 75" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function renderCountingDots(num) {
+      let dotsHtml = '<div class="grid grid-cols-5 gap-1 mt-1.5 px-1">';
+      for (let i = 1; i <= 10; i++) {
+        if (i <= num) {
+          dotsHtml += '<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-slate-800 inline-block"></span>';
+        } else {
+          dotsHtml += '<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-slate-300 inline-block"></span>';
+        }
+      }
+      dotsHtml += '</div>';
+      return dotsHtml;
+    }
+
+    // 2-Frame Sprite Ticker (420ms interval)
+    setInterval(() => {
+      state.spriteFrame = state.spriteFrame === 0 ? 1 : 0;
+      if (state.screen === 'HOME') {
+        for (let i = 0; i < 4; i++) {
+          const el = document.getElementById(`home-p${i + 1}-preview`);
+          if (el) el.innerHTML = getPlayerDoodleSVG(i, state.spriteFrame);
+        }
+        if (!document.getElementById('player-select-modal').classList.contains('hidden')) {
+          for (let i = 0; i < 4; i++) {
+            const el = document.getElementById(`ps-avatar-${i}`);
+            if (el) el.innerHTML = getPlayerDoodleSVG(i, state.spriteFrame);
+          }
+        }
+      } else if (state.screen === 'GAME') {
+        for (let i = 0; i < state.playerCount; i++) {
+          const el = document.getElementById(`arena-player-sprite-${i}`);
+          if (el) el.innerHTML = getPlayerDoodleSVG(i, state.spriteFrame);
+        }
+        if (state.passingTurn) {
+          const passEl = document.getElementById('pass-next-avatar');
+          if (passEl) passEl.innerHTML = getPlayerDoodleSVG(state.currentPlayerIndex, state.spriteFrame);
+        }
+      }
+    }, 420);
+
+    /* ==========================================================================
+       6. HOME SCREEN ROTARY NAVIGATION (TIDBIT SUPPORT ON HOME)
+       ========================================================================== */
+    function getHomeRotaryTargets() {
+      const levelBtns = [...document.querySelectorAll('#level-select-grid button')];
+      const topBtns = [
+        document.getElementById('home-sound-btn'),
+        document.getElementById('home-lang-btn'),
+        document.getElementById('home-howto-btn'),
+        document.getElementById('home-hid-btn')
+      ].filter(Boolean);
+      return [...levelBtns, ...topBtns];
+    }
+
+    function updateHomeRotaryHighlight() {
+      document.querySelectorAll('#screen-home .rotary-focus').forEach((el) => el.classList.remove('rotary-focus'));
+      const targets = getHomeRotaryTargets();
+      if (targets.length === 0) return;
+      state.homeRotaryIndex = ((state.homeRotaryIndex % targets.length) + targets.length) % targets.length;
+      targets[state.homeRotaryIndex].classList.add('rotary-focus');
+    }
+
+    function moveHomeRotary(delta) {
+      const targets = getHomeRotaryTargets();
+      if (targets.length === 0) return;
+      state.homeRotaryIndex = (state.homeRotaryIndex + delta + targets.length) % targets.length;
+      playSound('tick');
+      updateHomeRotaryHighlight();
+      sendHomeToOLED();
+    }
+
+    function clickHomeRotary() {
+      const targets = getHomeRotaryTargets();
+      if (targets.length === 0) return;
+      const active = targets[state.homeRotaryIndex];
+      if (active) active.click();
+    }
+
+    /* ==========================================================================
+       7. PLAYER COUNT SELECTION POP-UP (1-4 PLAYERS)
+       ========================================================================== */
+    function openPlayerSelectModal(levelIdx) {
+      playSound('pick');
+      state.pendingLevelIndex = levelIdx;
+      state.homeRotaryIndex = levelIdx;
+      state.selectedPlayerCount = 1;
+      state.psRotaryIndex = 0;
+      document.getElementById('player-select-modal').classList.remove('hidden');
+      renderPlayerSelectModal();
+      sendPlayerSelectToOLED();
+    }
+
+    function closePlayerSelectModal() {
+      playSound('tick');
+      document.getElementById('player-select-modal').classList.add('hidden');
+      updateHomeRotaryHighlight();
+      sendHomeToOLED();
+    }
+
+    function choosePlayerCount(count, moveFocusToStart = false) {
+      playSound('pick');
+      state.selectedPlayerCount = count;
+      state.psRotaryIndex = moveFocusToStart ? 4 : count - 1;
+      renderPlayerSelectModal();
+      sendPlayerSelectToOLED();
+    }
+
+    function confirmStartSelectedLevel() {
+      playSound('pick');
+      document.getElementById('player-select-modal').classList.add('hidden');
+      startLevel(state.pendingLevelIndex, state.selectedPlayerCount);
+    }
+
+    function renderPlayerSelectModal() {
+      const t = I18N[state.lang];
+      const lvl = LEVELS[state.pendingLevelIndex];
+      document.getElementById('ps-level-badge').textContent = `${t.levelWord} ${lvl.id}`;
+      document.getElementById('ps-modal-title').textContent = t.howManyPlayers;
+      document.getElementById('ps-modal-sub').textContent = t.howManyPlayersSub;
+      document.getElementById('ps-start-label').textContent = t.startBtn;
+
+      const grid = document.getElementById('player-count-grid');
+      grid.innerHTML = [1, 2, 3, 4]
+        .map((num, idx) => {
+          const selected = state.selectedPlayerCount === num;
+          const focused = state.psRotaryIndex === idx;
+          const bgClass = selected ? 'bg-amber-200 ring-4 ring-amber-400' : 'bg-white hover:bg-amber-50';
+
+          let avatarsHtml = '<div class="flex items-center justify-center -space-x-2 h-16">';
+          for (let p = 0; p < num; p++) {
+            avatarsHtml += `<div id="${p === num - 1 ? `ps-avatar-${p}` : ''}" class="w-12 h-14">${getPlayerDoodleSVG(p, state.spriteFrame)}</div>`;
+          }
+          avatarsHtml += '</div>';
+
+          return `
+            <button
+              onclick="choosePlayerCount(${num}, true)"
+              class="doodle-box doodle-btn ${bgClass} ${focused ? 'rotary-focus' : ''} p-3 sm:p-4 flex flex-col items-center justify-between gap-2"
+            >
+              <div class="w-10 h-10 rounded-full border-3 border-slate-900 ${selected ? 'bg-amber-400' : 'bg-slate-100'} flex items-center justify-center font-display font-bold text-2xl text-slate-900">
+                ${num}
+              </div>
+              ${avatarsHtml}
+              <span class="font-display font-bold text-lg text-slate-900">
+                ${t.playerCountLabel(num)}
+              </span>
+            </button>
+          `;
+        })
+        .join('');
+
+      const startBtn = document.getElementById('ps-start-btn');
+      if (state.psRotaryIndex === 4) {
+        startBtn.classList.add('rotary-focus');
+      } else {
+        startBtn.classList.remove('rotary-focus');
+      }
+    }
+
+    function movePlayerSelectRotary(delta) {
+      state.psRotaryIndex = (state.psRotaryIndex + delta + 5) % 5;
+      if (state.psRotaryIndex < 4) {
+        state.selectedPlayerCount = state.psRotaryIndex + 1;
+      }
+      playSound('tick');
+      renderPlayerSelectModal();
+      sendPlayerSelectToOLED();
+    }
+
+    function clickPlayerSelectRotary() {
+      if (state.psRotaryIndex < 4) {
+        choosePlayerCount(state.psRotaryIndex + 1, true);
+      } else {
+        confirmStartSelectedLevel();
+      }
+    }
+
+    /* ==========================================================================
+       8. LEVEL, MULTIPLAYER TURNS, & EQUATION LOGIC
+       ========================================================================== */
+    function getLevelConfig() {
+      return LEVELS[state.levelIndex];
+    }
+
+    function getActivePlayerState() {
+      return state.playerStates[state.currentPlayerIndex];
+    }
+
+    function getCardsInEquation() {
+      return state.tokens.filter((t) => t.type === 'card');
+    }
+
+    function evaluateTokens() {
+      if (state.tokens.length === 0) return null;
+      let total = 0;
+      let pendingOp = '+';
+      for (const tok of state.tokens) {
+        if (tok.type === 'card') {
+          if (pendingOp === '+') total += tok.value;
+          else if (pendingOp === '-') total -= tok.value;
+        } else if (tok.type === 'op') {
+          pendingOp = tok.value;
+        }
+      }
+      return total;
+    }
+
+    function hasAnyValidComboForHand(hand) {
+      const cfg = getLevelConfig();
+      const unused = hand.filter((c) => !c.used).map((c) => c.value);
+      if (unused.length < 2) return false;
+
+      function dfs(usedMask, count, currentVal) {
+        if (count >= 2 && currentVal === cfg.goal) return true;
+        if (count >= cfg.maxCards) return false;
+
+        for (let i = 0; i < unused.length; i++) {
+          if (usedMask & (1 << i)) continue;
+          const nextVal = unused[i];
+          if (count === 0) {
+            if (dfs(usedMask | (1 << i), 1, nextVal)) return true;
+          } else {
+            for (const op of cfg.ops) {
+              const res = op === '+' ? currentVal + nextVal : currentVal - nextVal;
+              if (dfs(usedMask | (1 << i), count + 1, res)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      return dfs(0, 0, 0);
+    }
+
+    function dealRotationForPlayer(playerIdx, rotIdx) {
+      const cfg = getLevelConfig();
+      const pRotations = cfg.playerRotations[playerIdx % cfg.playerRotations.length];
+      const normalizedRot = rotIdx % pRotations.length;
+      const values = pRotations[normalizedRot];
+
+      state.playerStates[playerIdx] = {
+        rotationIndex: normalizedRot,
+        hand: values.map((v, idx) => ({
+          id: `p${playerIdx}-r${normalizedRot}-c${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          value: v,
+          used: false
+        }))
+      };
+      if (playerIdx === state.currentPlayerIndex) {
+        state.animateDeal = true;
+      }
+    }
+
+    function startLevel(idx, playerCount = state.playerCount) {
+      clearPastVisualizerTimers();
+      state.levelIndex = idx;
+      state.playerCount = playerCount;
+      state.currentPlayerIndex = 0;
+      state.passingTurn = false;
+
+      const cfg = getLevelConfig();
+      state.enemyMaxHp = cfg.enemyHp * state.playerCount;
+      state.enemyHp = state.enemyMaxHp;
+      state.paused = false;
+      state.screen = 'GAME';
+      state.tokens = [];
+      state.pastEquations = [];
+      state.selectedPastEqIdx = null;
+      state.rotaryIndex = 0;
+
+      state.playerStates = [];
+      for (let p = 0; p < state.playerCount; p++) {
+        dealRotationForPlayer(p, 0);
+      }
+      state.animateDeal = true;
+
+      document.getElementById('screen-home').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      document.getElementById('pause-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('pass-turn-modal').classList.add('hidden');
+      document.getElementById('past-equations-modal').classList.add('hidden');
+
+      const t = I18N[state.lang];
+      document.getElementById('battle-banner').textContent = t.bannerPrompt(cfg.goal, cfg.maxCards);
+
+      renderAll();
+      sendToControllerOLED();
+    }
+
+    function restartLevel() {
+      cancelPauseHold();
+      playSound('pick');
+      startLevel(state.levelIndex, state.playerCount);
+    }
+
+    function nextLevel() {
+      playSound('pick');
+      const nextIdx = (state.levelIndex + 1) % LEVELS.length;
+      startLevel(nextIdx, state.playerCount);
+    }
+
+    function goHome() {
+      cancelPauseHold();
+      clearPastVisualizerTimers();
+      playSound('tick');
+      state.screen = 'HOME';
+      state.paused = false;
+      state.passingTurn = false;
+      state.selectedPastEqIdx = null;
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('pause-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('pass-turn-modal').classList.add('hidden');
+      document.getElementById('player-select-modal').classList.add('hidden');
+      document.getElementById('past-equations-modal').classList.add('hidden');
+      document.getElementById('screen-home').classList.remove('hidden');
+      renderHome();
+      sendHomeToOLED();
+    }
+
+    function selectHandCard(cardId) {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return;
+      const cfg = getLevelConfig();
+      const pState = getActivePlayerState();
+      const card = pState.hand.find((c) => c.id === cardId);
+      if (!card || card.used) {
+        playSound('boop');
+        return;
+      }
+
+      const cardsInEq = getCardsInEquation();
+      const lastTok = state.tokens[state.tokens.length - 1];
+
+      if (cardsInEq.length >= cfg.maxCards) {
+        playSound('boop');
+        return;
+      }
+
+      if (lastTok && lastTok.type === 'card') {
+        if (cfg.ops.length === 1) {
+          state.tokens.push({ type: 'op', value: cfg.ops[0] });
+        } else {
+          playSound('boop');
+          return;
+        }
+      }
+
+      card.used = true;
+      state.tokens.push({ type: 'card', value: card.value, cardId: card.id });
+      playSound('pick');
+
+      renderAll();
+      sendToControllerOLED();
+    }
+
+    function selectCardByNumber(num) {
+      const pState = getActivePlayerState();
+      const match = pState.hand.find((c) => !c.used && c.value === num);
+      if (!match) return false;
+      selectHandCard(match.id);
+      return true;
+    }
+
+    function selectOperator(op) {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return;
+      const cfg = getLevelConfig();
+
+      if (!cfg.ops.includes(op)) {
+        playSound('boop');
+        return;
+      }
+
+      const cardsInEq = getCardsInEquation();
+      if (cardsInEq.length === 0 || cardsInEq.length >= cfg.maxCards) {
+        playSound('boop');
+        return;
+      }
+
+      const lastTok = state.tokens[state.tokens.length - 1];
+      if (lastTok && lastTok.type === 'op') {
+        lastTok.value = op;
+      } else {
+        state.tokens.push({ type: 'op', value: op });
+      }
+
+      playSound('pick');
+      renderAll();
+      sendToControllerOLED();
+    }
+
+    function undoLastToken() {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return;
+      state.lastDigitBuffer = '';
+      if (state.tokens.length === 0) {
+        playSound('boop');
+        return;
+      }
+
+      const pState = getActivePlayerState();
+      const lastTok = state.tokens.pop();
+      if (lastTok && lastTok.type === 'card') {
+        const card = pState.hand.find((c) => c.id === lastTok.cardId);
+        if (card) card.used = false;
+      }
+
+      const cfg = getLevelConfig();
+      if (
+        cfg.ops.length === 1 &&
+        state.tokens.length > 0 &&
+        state.tokens[state.tokens.length - 1].type === 'op'
+      ) {
+        state.tokens.pop();
+      }
+
+      playSound('tick');
+      renderAll();
+      sendToControllerOLED();
+    }
+
+    // MUG BUTTON: Only return cards currently in the equation box back to hand,
+    // leaving cards already spent on earlier attacks marked as used.
+    function clearEquation() {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return;
+      state.lastDigitBuffer = '';
+      const pState = getActivePlayerState();
+      for (const tok of state.tokens) {
+        if (tok.type === 'card' && tok.cardId) {
+          const card = pState.hand.find((c) => c.id === tok.cardId);
+          if (card) card.used = false;
+        }
+      }
+      state.tokens = [];
+      playSound('tick');
+      renderAll();
+      sendToControllerOLED();
+    }
+
+    function submitEquation() {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return;
+      const cfg = getLevelConfig();
+      const cardsInEq = getCardsInEquation();
+      const lastTok = state.tokens[state.tokens.length - 1];
+
+      if (
+        cardsInEq.length < 2 ||
+        !lastTok ||
+        lastTok.type !== 'card' ||
+        evaluateTokens() !== cfg.goal
+      ) {
+        playSound('boop');
+        return;
+      }
+
+      const attackerIdx = state.currentPlayerIndex;
+      const attackerState = getActivePlayerState();
+      const damage = cardsInEq.length;
+
+      // Record successful equation & its tokens for the Past Equations dot-counting visualizer
+      const exprParts = state.tokens.map((tok) =>
+        tok.type === 'op' ? (tok.value === '-' ? '−' : '+') : String(tok.value)
+      );
+      state.pastEquations.push({
+        equation: `${exprParts.join(' ')} = ${cfg.goal}`,
+        tokens: state.tokens.map((tok) => ({ type: tok.type, value: tok.value })),
+        goal: cfg.goal,
+        damage,
+        playerIndex: attackerIdx
+      });
+
+      state.enemyHp = Math.max(0, state.enemyHp - damage);
+      state.tokens = [];
+      playSound('attack');
+
+      const heroEl = document.getElementById(`arena-player-sprite-${attackerIdx}`);
+      const enemyEl = document.getElementById('enemy-sprite');
+      if (heroEl) {
+        heroEl.classList.remove('animate-hero-lunge');
+        void heroEl.offsetWidth;
+        heroEl.classList.add('animate-hero-lunge');
+      }
+      enemyEl.classList.remove('animate-enemy-hurt');
+      void enemyEl.offsetWidth;
+      enemyEl.classList.add('animate-enemy-hurt');
+
+      showDamagePopup(damage);
+
+      const t = I18N[state.lang];
+      document.getElementById('battle-banner').textContent = t.bannerHit(damage);
+
+      if (state.enemyHp <= 0) {
+        renderAll();
+        sendToControllerOLED();
+        setTimeout(() => {
+          playSound('victory');
+          openVictoryModal();
+        }, 520);
+        return;
+      }
+
+      if (!hasAnyValidComboForHand(attackerState.hand)) {
+        dealRotationForPlayer(attackerIdx, attackerState.rotationIndex + 1);
+      }
+
+      if (state.playerCount > 1) {
+        state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.playerCount;
+        state.rotaryIndex = 0;
+        state.animateDeal = true;
+        renderAll();
+
+        setTimeout(() => {
+          openPassTurnModal(attackerIdx + 1, damage);
+        }, 480);
+        return;
+      }
+
+      if (attackerState !== getActivePlayerState()) {
+        setTimeout(() => {
+          document.getElementById('battle-banner').textContent = t.bannerNewHand;
+          renderAll();
+          sendToControllerOLED();
+        }, 450);
+      } else {
+        renderAll();
+        sendToControllerOLED();
+      }
+    }
+
+    function openPassTurnModal(prevPlayerNum, damage) {
+      state.passingTurn = true;
+      state.passModalOpenedAt = performance.now();
+
+      const t = I18N[state.lang];
+      const nextPlayerNum = state.currentPlayerIndex + 1;
+      const nextMeta = PLAYERS[state.currentPlayerIndex];
+
+      document.getElementById('pass-damage-pill').textContent = t.passDamageBadge(prevPlayerNum, damage);
+      document.getElementById('pass-next-avatar').innerHTML = getPlayerDoodleSVG(
+        state.currentPlayerIndex,
+        state.spriteFrame
+      );
+      document.getElementById('pass-turn-title').textContent = t.passTurnTitle(nextPlayerNum);
+      document.getElementById('pass-turn-title').style.color = nextMeta.stroke;
+      document.getElementById('pass-turn-sub').innerHTML = t.passTurnSub(nextPlayerNum);
+      document.getElementById('pass-confirm-label').textContent = t.passConfirmBtn(nextPlayerNum);
+
+      document.getElementById('pass-turn-modal').classList.remove('hidden');
+      sendPassTurnToOLED(damage, nextPlayerNum);
+    }
+
+    function confirmPassTurn() {
+      if (!state.passingTurn) return;
+      if (performance.now() - state.passModalOpenedAt < 280) return;
+
+      state.passingTurn = false;
+      state.animateDeal = true;
+      playSound('pick');
+      document.getElementById('pass-turn-modal').classList.add('hidden');
+
+      const cfg = getLevelConfig();
+      const t = I18N[state.lang];
+      document.getElementById('battle-banner').textContent = t.bannerPrompt(cfg.goal, cfg.maxCards);
+
+      renderAll();
+      sendToControllerOLED();
+    }
+
+    function showDamagePopup(dmg) {
+      const anchor = document.getElementById('damage-popup-anchor');
+      const badge = document.createElement('div');
+      badge.className =
+        'damage-popup absolute left-1/2 top-2 px-3 py-1 rounded-2xl bg-rose-500 text-white border-3 border-slate-900 font-display font-bold text-2xl shadow-[3px_3px_0_#232734] pointer-events-none z-30';
+      badge.textContent = `-${dmg} HP!`;
+      anchor.appendChild(badge);
+      setTimeout(() => badge.remove(), 1000);
+    }
+
+    /* ==========================================================================
+       9. PAUSE BUTTON TAP vs. HOLD (0.5s POPUP -> 1.5s RESTART LEVEL)
+       ========================================================================== */
+    const pauseHoldState = {
+      active: false,
+      startTime: 0,
+      rafId: null,
+      restartedThisPress: false
+    };
+
+    function updateHoldCircleFill(progress) {
+      const pathEl = document.getElementById('pause-hold-fill-path');
+      if (!pathEl) return;
+
+      if (progress <= 0) {
+        pathEl.setAttribute('d', '');
+        return;
+      }
+      if (progress >= 0.999) {
+        pathEl.setAttribute('d', 'M 50,6 A 44,44 0 1,1 49.99,6 Z');
+        return;
+      }
+
+      const angle = progress * 2 * Math.PI - Math.PI / 2;
+      const r = 44;
+      const cx = 50;
+      const cy = 50;
+      const x = cx + r * Math.cos(angle);
+      const y = cy + r * Math.sin(angle);
+      const largeArcFlag = progress > 0.5 ? 1 : 0;
+
+      const d = `M ${cx},${cy} L ${cx},${cy - r} A ${r},${r} 0 ${largeArcFlag},1 ${x.toFixed(2)},${y.toFixed(2)} Z`;
+      pathEl.setAttribute('d', d);
+    }
+
+    function pauseHoldLoop(now) {
+      if (!pauseHoldState.active) return;
+      const elapsed = now - pauseHoldState.startTime;
+
+      if (elapsed >= 500 && elapsed < 1500) {
+        const modal = document.getElementById('pause-hold-modal');
+        if (modal.classList.contains('hidden')) {
+          document.getElementById('pause-hold-text').textContent = I18N[state.lang].holdRestartText;
+          modal.classList.remove('hidden');
+          playSound('tick');
+        }
+        const fillProgress = (elapsed - 500) / 1000;
+        updateHoldCircleFill(fillProgress);
+      } else if (elapsed >= 1500) {
+        updateHoldCircleFill(1);
+        pauseHoldState.active = false;
+        pauseHoldState.restartedThisPress = true;
+        document.getElementById('pause-hold-modal').classList.add('hidden');
+        restartLevel();
+        return;
+      }
+
+      pauseHoldState.rafId = requestAnimationFrame(pauseHoldLoop);
+    }
+
+    function startPauseHold(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (state.screen !== 'GAME') return;
+      if (pauseHoldState.active) return;
+
+      pauseHoldState.active = true;
+      pauseHoldState.restartedThisPress = false;
+      pauseHoldState.startTime = performance.now();
+      updateHoldCircleFill(0);
+      pauseHoldState.rafId = requestAnimationFrame(pauseHoldLoop);
+    }
+
+    function endPauseHold(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (pauseHoldState.restartedThisPress) {
+        pauseHoldState.restartedThisPress = false;
+        return;
+      }
+      if (!pauseHoldState.active) return;
+
+      const elapsed = performance.now() - pauseHoldState.startTime;
+      cancelPauseHold();
+
+      if (elapsed < 500 && state.screen === 'GAME' && !state.passingTurn) {
+        if (state.paused) closePauseModal();
+        else openPauseModal();
+      }
+    }
+
+    function cancelPauseHold() {
+      pauseHoldState.active = false;
+      if (pauseHoldState.rafId) {
+        cancelAnimationFrame(pauseHoldState.rafId);
+        pauseHoldState.rafId = null;
+      }
+      updateHoldCircleFill(0);
+      const modal = document.getElementById('pause-hold-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    window.addEventListener('blur', cancelPauseHold);
+
+    /* ==========================================================================
+       10. PAST EQUATIONS MODAL & HELPER-DOT COUNTING ANIMATION
+       ========================================================================== */
+    let pastVizTimers = [];
+    let pastVizRunId = 0;
+
+    // Vivid color palette for each term in the Ten-Frame counting visualizer
+    const VIZ_TERM_COLORS = ['#0ea5e9', '#10b981', '#a855f7', '#f97316'];
+
+    function clearPastVisualizerTimers() {
+      pastVizRunId++;
+      pastVizTimers.forEach((id) => clearTimeout(id));
+      pastVizTimers = [];
+    }
+
+    function schedulePastViz(fn, delay) {
+      const runId = pastVizRunId;
+      const id = setTimeout(() => {
+        pastVizTimers = pastVizTimers.filter((t) => t !== id);
+        if (runId !== pastVizRunId) return;
+        fn();
+      }, delay);
+      pastVizTimers.push(id);
+    }
+
+    function openPastEquationsModal() {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return;
+      clearPastVisualizerTimers();
+      state.selectedPastEqIdx = null;
+      state.pastModalRotaryIndex = 0;
+      playSound('tick');
+      document.getElementById('past-visualizer-panel').classList.add('hidden');
+      renderPastEquationsModal();
+      document.getElementById('past-equations-modal').classList.remove('hidden');
+      updatePastModalRotaryHighlight();
+    }
+
+    function closePastEquationsModal() {
+      clearPastVisualizerTimers();
+      state.selectedPastEqIdx = null;
+      playSound('tick');
+      document.getElementById('past-equations-modal').classList.add('hidden');
+      updateRotaryHighlight();
+    }
+
+    function getPastModalRotaryTargets() {
+      const modal = document.getElementById('past-equations-modal');
+      if (!modal || modal.classList.contains('hidden')) return [];
+      const eqBtns = [...document.querySelectorAll('#past-modal-list button')];
+      const replayBtn = document.getElementById('past-viz-replay-btn');
+      const panelVisible = !document.getElementById('past-visualizer-panel').classList.contains('hidden');
+      const closeBtn = document.getElementById('past-modal-close-btn');
+      return [
+        ...eqBtns,
+        ...(panelVisible && replayBtn ? [replayBtn] : []),
+        ...(closeBtn ? [closeBtn] : [])
+      ];
+    }
+
+    function updatePastModalRotaryHighlight() {
+      document.querySelectorAll('#past-equations-modal .rotary-focus').forEach((el) => el.classList.remove('rotary-focus'));
+      const targets = getPastModalRotaryTargets();
+      if (targets.length === 0) return;
+      state.pastModalRotaryIndex = ((state.pastModalRotaryIndex % targets.length) + targets.length) % targets.length;
+      const active = targets[state.pastModalRotaryIndex];
+      active.classList.add('rotary-focus');
+      if (active.scrollIntoView) {
+        active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+
+    function movePastModalRotary(delta) {
+      const targets = getPastModalRotaryTargets();
+      if (targets.length === 0) return;
+      state.pastModalRotaryIndex = (state.pastModalRotaryIndex + delta + targets.length) % targets.length;
+      playSound('tick');
+      updatePastModalRotaryHighlight();
+    }
+
+    function clickPastModalRotary() {
+      const targets = getPastModalRotaryTargets();
+      if (targets.length === 0) return;
+      const active = targets[state.pastModalRotaryIndex];
+      if (active) active.click();
+    }
+
+    function renderPastEquationsModal() {
+      const t = I18N[state.lang];
+      document.getElementById('past-modal-title').textContent = t.pastEquations;
+      document.getElementById('past-modal-sub').textContent = t.pastEquationsOrder;
+      document.getElementById('past-modal-close-btn').textContent = t.closeBtn;
+      document.getElementById('past-viz-replay-label').textContent = t.replayCounting;
+
+      const listEl = document.getElementById('past-modal-list');
+      if (state.pastEquations.length === 0) {
+        listEl.innerHTML = `
+          <div class="doodle-box bg-slate-50 p-5 text-center text-xl text-slate-500 italic">
+            ${t.noPastEquations}
+          </div>
+        `;
+        return;
+      }
+
+      // Display newest to oldest, each clickable to trigger the helper-dot counting animation
+      const total = state.pastEquations.length;
+      const items = [];
+      for (let origIdx = total - 1; origIdx >= 0; origIdx--) {
+        const entry = state.pastEquations[origIdx];
+        const entryNum = origIdx + 1;
+        const isNewest = origIdx === total - 1;
+        const isSelected = state.selectedPastEqIdx === origIdx;
+        const pMeta = PLAYERS[entry.playerIndex % PLAYERS.length];
+        const playerBadge =
+          state.playerCount > 1
+            ? `<span class="px-2.5 py-0.5 rounded-lg text-sm text-white font-display font-bold" style="background-color: ${pMeta.stroke}">P${entry.playerIndex + 1}</span>`
+            : '';
+        const newestPill = isNewest
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-300 border-2 border-slate-900 font-display font-bold text-xs uppercase text-slate-900">${t.newestTag}</span>`
+          : '';
+        const rowBg = isSelected
+          ? 'bg-sky-100 ring-4 ring-sky-400'
+          : isNewest
+            ? 'bg-amber-50 hover:bg-amber-100'
+            : 'bg-white hover:bg-sky-50';
+
+        items.push(`
+          <button
+            type="button"
+            onclick="visualizePastEquation(${origIdx})"
+            class="doodle-box doodle-btn ${rowBg} px-4 py-3 flex items-center justify-between gap-3 w-full text-left"
+          >
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="w-8 h-8 rounded-full ${isSelected ? 'bg-sky-400 text-white' : 'bg-slate-200 text-slate-800'} border-2 border-slate-900 flex items-center justify-center font-display font-bold text-sm shrink-0">
+                ${isSelected ? '▶' : `#${entryNum}`}
+              </span>
+              ${playerBadge}
+              <span class="font-display font-bold text-2xl text-slate-900 tracking-wide">
+                ${entry.equation}
+              </span>
+              ${newestPill}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-xl bg-rose-100 border-2 border-rose-400 font-display font-bold text-sm sm:text-base text-rose-700">
+                -${entry.damage} ${t.hpWord}
+              </span>
+              <span class="w-8 h-8 rounded-full bg-amber-200 border-2 border-slate-900 flex items-center justify-center text-sm" title="Count dots">
+                🔵
+              </span>
+            </div>
+          </button>
+        `);
+      }
+      listEl.innerHTML = items.join('');
+    }
+
+    function replaySelectedPastEquation() {
+      if (state.selectedPastEqIdx === null) return;
+      visualizePastEquation(state.selectedPastEqIdx);
+    }
+
+    function buildVisualizerFramesHTML(totalSlots) {
+      const renderTenFrame = (startIdx, count) => {
+        let cells = '';
+        for (let i = startIdx; i < startIdx + count; i++) {
+          cells += `
+            <div
+              id="viz-slot-${i}"
+              class="aspect-square rounded-xl border-2 border-dashed border-slate-300 bg-white/80 flex items-center justify-center relative transition-all"
+            >
+              <div
+                id="viz-dot-${i}"
+                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-display font-bold text-sm sm:text-base text-white shadow-sm opacity-0 scale-50 transition-all duration-200"
+              ></div>
+              <span
+                id="viz-x-${i}"
+                class="hidden absolute inset-0 flex items-center justify-center font-display font-bold text-2xl text-rose-600 pointer-events-none"
+              >✕</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="bg-white/85 p-2 rounded-2xl border-2 border-sky-300 shadow-inner">
+            <div class="grid grid-cols-5 gap-1.5 w-full">
+              ${cells}
+            </div>
+          </div>
+        `;
+      };
+
+      if (totalSlots <= 10) {
+        return renderTenFrame(0, 10);
+      }
+      return `
+        ${renderTenFrame(0, 10)}
+        ${renderTenFrame(10, Math.min(10, totalSlots - 10))}
+      `;
+    }
+
+    function highlightVizStepToken(activeStepIdx) {
+      document.querySelectorAll('#past-viz-equation-tokens [data-step-idx]').forEach((el) => {
+        const idx = parseInt(el.dataset.stepIdx, 10);
+        if (idx === activeStepIdx) {
+          el.classList.add('bg-amber-300', 'scale-110', 'shadow-[3px_3px_0_#232734]');
+          el.classList.remove('bg-white', 'opacity-70');
+        } else {
+          el.classList.remove('bg-amber-300', 'scale-110', 'shadow-[3px_3px_0_#232734]');
+          el.classList.add('bg-white');
+          if (activeStepIdx !== -1) el.classList.add('opacity-70');
+          else el.classList.remove('opacity-70');
+        }
+      });
+    }
+
+    function visualizePastEquation(origIdx) {
+      const entry = state.pastEquations[origIdx];
+      if (!entry || !entry.tokens || entry.tokens.length === 0) return;
+
+      clearPastVisualizerTimers();
+      state.selectedPastEqIdx = origIdx;
+      renderPastEquationsModal();
+
+      const panel = document.getElementById('past-visualizer-panel');
+      panel.classList.remove('hidden');
+
+      // Keep rotary highlight synced to the selected equation
+      const reversedPos = state.pastEquations.length - 1 - origIdx;
+      state.pastModalRotaryIndex = reversedPos;
+      updatePastModalRotaryHighlight();
+
+      // Parse tokens into steps: [{ op: 'start' | '+' | '-', value: N, color }]
+      const steps = [];
+      let pendingOp = 'start';
+      let colorIdx = 0;
+      for (const tok of entry.tokens) {
+        if (tok.type === 'op') {
+          pendingOp = tok.value;
+        } else if (tok.type === 'card') {
+          steps.push({
+            op: pendingOp,
+            value: tok.value,
+            color: pendingOp === '-' ? '#f43f5e' : VIZ_TERM_COLORS[colorIdx % VIZ_TERM_COLORS.length]
+          });
+          if (pendingOp !== '-') colorIdx++;
+        }
+      }
+
+      // Compute peak dots needed so we know whether to show 1 or 2 Ten-Frames
+      let simTotal = 0;
+      let peakDots = 0;
+      for (const st of steps) {
+        if (st.op === 'start' || st.op === '+') simTotal += st.value;
+        else simTotal = Math.max(0, simTotal - st.value);
+        if (simTotal > peakDots) peakDots = simTotal;
+      }
+      const totalSlots = peakDots > 10 ? 20 : 10;
+
+      // Render equation token pills with step indices
+      const tokensContainer = document.getElementById('past-viz-equation-tokens');
+      let tokenHtml = '';
+      steps.forEach((st, idx) => {
+        if (idx > 0) {
+          const sym = st.op === '-' ? '−' : '+';
+          tokenHtml += `
+            <span data-step-idx="${idx}" class="px-2.5 py-1 rounded-xl border-2 border-slate-900 bg-white font-display font-bold text-xl sm:text-2xl text-slate-900 transition-all">
+              ${sym}
+            </span>
+          `;
+        }
+        const dotPreview =
+          st.op === '-'
+            ? `<span class="inline-block w-3 h-3 rounded-full bg-rose-500 border border-slate-900"></span>`
+            : `<span class="inline-block w-3 h-3 rounded-full border border-slate-900" style="background-color: ${st.color}"></span>`;
+        tokenHtml += `
+          <span data-step-idx="${idx}" class="px-3 py-1 rounded-xl border-2 border-slate-900 bg-white font-display font-bold text-xl sm:text-2xl text-slate-900 inline-flex items-center gap-1.5 transition-all">
+            ${dotPreview}
+            <span>${st.value}</span>
+          </span>
+        `;
+      });
+      tokenHtml += `
+        <span class="font-display font-bold text-xl sm:text-2xl text-slate-700 px-1">=</span>
+        <span data-step-idx="99" class="px-3.5 py-1 rounded-xl border-2 border-slate-900 bg-emerald-200 font-display font-bold text-xl sm:text-2xl text-slate-900 transition-all">
+          ${entry.goal}
+        </span>
+      `;
+      tokensContainer.innerHTML = tokenHtml;
+
+      // Render empty Ten-Frame(s)
+      document.getElementById('past-viz-frames').innerHTML = buildVisualizerFramesHTML(totalSlots);
+
+      const t = I18N[state.lang];
+      const statusEl = document.getElementById('past-viz-status');
+      const totalEl = document.getElementById('past-viz-total-pill');
+      totalEl.textContent = t.vizTotal(0);
+
+      // Schedule step-by-step dot counting animation
+      const stepDotDelay = peakDots > 10 ? 300 : 360;
+      const betweenStepPause = 420;
+      let cursorMs = 140;
+      let currentCount = 0;
+
+      steps.forEach((st, stepIdx) => {
+        // Announce this step
+        schedulePastViz(() => {
+          highlightVizStepToken(stepIdx);
+          if (st.op === 'start') statusEl.textContent = t.vizStart(st.value);
+          else if (st.op === '+') statusEl.textContent = t.vizAdd(st.value);
+          else statusEl.textContent = t.vizSub(st.value);
+        }, cursorMs);
+
+        cursorMs += 200;
+
+        if (st.op === 'start' || st.op === '+') {
+          for (let i = 0; i < st.value; i++) {
+            const slotIdx = currentCount;
+            const displayCount = currentCount + 1;
+            const dotColor = st.color;
+
+            schedulePastViz(() => {
+              const slotEl = document.getElementById(`viz-slot-${slotIdx}`);
+              const dotEl = document.getElementById(`viz-dot-${slotIdx}`);
+              const xEl = document.getElementById(`viz-x-${slotIdx}`);
+              if (slotEl && dotEl) {
+                slotEl.classList.remove('dot-slot-counted', 'dot-slot-removed', 'border-dashed');
+                void slotEl.offsetWidth;
+                slotEl.classList.add('dot-slot-counted');
+                if (xEl) xEl.classList.add('hidden');
+                dotEl.style.backgroundColor = dotColor;
+                dotEl.textContent = displayCount;
+                dotEl.classList.remove('opacity-0', 'opacity-25', 'scale-50');
+                dotEl.classList.add('opacity-100', 'scale-100');
+              }
+              totalEl.textContent = t.vizTotal(displayCount);
+              playSound('pick');
+            }, cursorMs);
+
+            currentCount++;
+            cursorMs += stepDotDelay;
+          }
+        } else if (st.op === '-') {
+          for (let i = 0; i < st.value; i++) {
+            const slotIdx = currentCount - 1;
+            const remainingAfter = Math.max(0, currentCount - 1);
+
+            schedulePastViz(() => {
+              if (slotIdx >= 0) {
+                const slotEl = document.getElementById(`viz-slot-${slotIdx}`);
+                const dotEl = document.getElementById(`viz-dot-${slotIdx}`);
+                const xEl = document.getElementById(`viz-x-${slotIdx}`);
+                if (slotEl && dotEl) {
+                  slotEl.classList.remove('dot-slot-counted', 'dot-slot-removed');
+                  void slotEl.offsetWidth;
+                  slotEl.classList.add('dot-slot-removed');
+                  dotEl.classList.remove('opacity-100');
+                  dotEl.classList.add('opacity-25');
+                  if (xEl) xEl.classList.remove('hidden');
+                }
+              }
+              totalEl.textContent = t.vizTotal(remainingAfter);
+              playSound('tick');
+            }, cursorMs);
+
+            currentCount = Math.max(0, currentCount - 1);
+            cursorMs += stepDotDelay;
+          }
+        }
+
+        cursorMs += betweenStepPause;
+      });
+
+      // Final celebration glow on remaining dots
+      const finalCount = currentCount;
+      schedulePastViz(() => {
+        highlightVizStepToken(99);
+        statusEl.textContent = t.vizDone(entry.equation);
+        totalEl.textContent = t.vizTotal(finalCount);
+        for (let i = 0; i < finalCount; i++) {
+          const slotEl = document.getElementById(`viz-slot-${i}`);
+          if (slotEl) {
+            slotEl.classList.add('dot-slot-finish');
+          }
+        }
+        playSound('attack');
+      }, cursorMs);
+    }
+
+    /* ==========================================================================
+       11. OTHER MODALS (PAUSE / SETTINGS, HOW TO PLAY, VICTORY)
+       ========================================================================== */
+    function getPauseRotaryTargets() {
+      return [
+        document.getElementById('pause-resume-btn'),
+        document.getElementById('pause-restart-btn'),
+        document.getElementById('pause-sound-btn'),
+        document.getElementById('pause-lang-btn'),
+        document.getElementById('pause-howto-btn'),
+        document.getElementById('pause-hid-btn')
+      ].filter(Boolean);
+    }
+
+    function updatePauseRotaryHighlight() {
+      document.querySelectorAll('#pause-modal .rotary-focus').forEach((el) => el.classList.remove('rotary-focus'));
+      const targets = getPauseRotaryTargets();
+      if (targets.length === 0) return;
+      state.pauseRotaryIndex = ((state.pauseRotaryIndex % targets.length) + targets.length) % targets.length;
+      targets[state.pauseRotaryIndex].classList.add('rotary-focus');
+    }
+
+    function movePauseRotary(delta) {
+      const targets = getPauseRotaryTargets();
+      if (targets.length === 0) return;
+      state.pauseRotaryIndex = (state.pauseRotaryIndex + delta + targets.length) % targets.length;
+      playSound('tick');
+      updatePauseRotaryHighlight();
+      sendPauseToOLED();
+    }
+
+    function clickPauseRotary() {
+      const targets = getPauseRotaryTargets();
+      if (targets.length === 0) return;
+      const active = targets[state.pauseRotaryIndex];
+      if (active) active.click();
+    }
+
+    function openPauseModal() {
+      if (state.screen !== 'GAME') return;
+      clearPastVisualizerTimers();
+      state.paused = true;
+      state.pauseRotaryIndex = 0;
+      playSound('tick');
+      document.getElementById('past-equations-modal').classList.add('hidden');
+      document.getElementById('pause-modal').classList.remove('hidden');
+      renderPauseModalText();
+      sendPauseToOLED();
+    }
+
+    function closePauseModal() {
+      state.paused = false;
+      playSound('tick');
+      document.getElementById('pause-modal').classList.add('hidden');
+      renderAll();
+      sendToControllerOLED();
+    }
+
+    function openHowToPlayModal() {
+      playSound('tick');
+      document.getElementById('howto-modal').classList.remove('hidden');
+      renderHowToText();
+    }
+
+    function closeHowToPlayModal() {
+      playSound('tick');
+      document.getElementById('howto-modal').classList.add('hidden');
+      if (state.paused) updatePauseRotaryHighlight();
+      else if (state.screen === 'HOME') updateHomeRotaryHighlight();
+    }
+
+    function getVictoryRotaryTargets() {
+      return [
+        document.getElementById('victory-next-btn'),
+        document.getElementById('victory-home-btn')
+      ].filter(Boolean);
+    }
+
+    function updateVictoryRotaryHighlight() {
+      document.querySelectorAll('#victory-modal .rotary-focus').forEach((el) => el.classList.remove('rotary-focus'));
+      const targets = getVictoryRotaryTargets();
+      if (targets.length === 0) return;
+      state.victoryRotaryIndex = ((state.victoryRotaryIndex % targets.length) + targets.length) % targets.length;
+      targets[state.victoryRotaryIndex].classList.add('rotary-focus');
+    }
+
+    function moveVictoryRotary(delta) {
+      const targets = getVictoryRotaryTargets();
+      if (targets.length === 0) return;
+      state.victoryRotaryIndex = (state.victoryRotaryIndex + delta + targets.length) % targets.length;
+      playSound('tick');
+      updateVictoryRotaryHighlight();
+    }
+
+    function clickVictoryRotary() {
+      const targets = getVictoryRotaryTargets();
+      if (targets.length === 0) return;
+      const active = targets[state.victoryRotaryIndex];
+      if (active) active.click();
+    }
+
+    function openVictoryModal() {
+      const t = I18N[state.lang];
+      const isFinal = state.levelIndex === LEVELS.length - 1;
+      state.victoryRotaryIndex = 0;
+      document.getElementById('victory-title').textContent = isFinal ? t.allClearTitle : t.victoryTitle;
+      document.getElementById('victory-sub').textContent = isFinal ? t.allClearSub : t.victorySub;
+      document.getElementById('victory-next-btn').textContent = isFinal ? t.playAgain : t.nextLevel;
+      document.getElementById('victory-home-btn').textContent = t.home;
+      document.getElementById('victory-modal').classList.remove('hidden');
+      updateVictoryRotaryHighlight();
+    }
+
+    // MUTE BUTTON: Does NOT animate cards in hand; updates button UI and flashes status pop-up
+    function toggleSound() {
+      state.sound = !state.sound;
+      if (state.sound) playSound('pick');
+      updateSoundButtonsUI();
+      flashSoundStatusPopup();
+      if (state.paused) sendPauseToOLED();
+      else if (state.screen === 'HOME') sendHomeToOLED();
+    }
+
+    function toggleLanguage() {
+      state.lang = state.lang === 'en' ? 'es' : 'en';
+      playSound('tick');
+      renderAll();
+      if (state.paused) sendPauseToOLED();
+      else if (state.screen === 'GAME') sendToControllerOLED();
+      else sendHomeToOLED();
+    }
+
+    /* ==========================================================================
+       12. RENDERING PIPELINE
+       ========================================================================== */
+    function renderHome() {
+      const t = I18N[state.lang];
+      document.getElementById('title-main').textContent = t.titleMain;
+      document.getElementById('title-sub').textContent = t.titleSub;
+      document.getElementById('choose-level-heading').textContent = t.chooseLevel;
+
+      updateSoundButtonsUI();
+      document.getElementById('home-lang-label').textContent = t.switchLang;
+      document.getElementById('home-howto-label').textContent = t.howToPlay;
+      document.getElementById('home-hid-label').textContent =
+        state.hidDevice && state.hidDevice.opened ? t.tidbitConnected : t.connectTidbit;
+
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`home-p${i + 1}-preview`).innerHTML = getPlayerDoodleSVG(
+          i,
+          state.spriteFrame
+        );
+      }
+      document.getElementById('home-monster-preview').innerHTML = getMonsterSVG('dragon');
+
+      const grid = document.getElementById('level-select-grid');
+      grid.innerHTML = LEVELS.map((lvl, idx) => {
+        const opBadge =
+          lvl.ops.length === 2 ? '+ / −' : lvl.ops[0] === '+' ? '+ ONLY' : '− ONLY';
+        const cardBg =
+          lvl.ops.length === 2
+            ? 'bg-purple-100'
+            : lvl.ops[0] === '+'
+              ? 'bg-emerald-100'
+              : 'bg-sky-100';
+
+        return `
+          <button
+            data-home-rotary="${idx}"
+            onclick="openPlayerSelectModal(${idx})"
+            class="doodle-box doodle-btn ${cardBg} p-4 flex flex-col items-center text-center gap-2"
+          >
+            <span class="font-display font-bold text-2xl text-slate-900">${t.levelWord} ${lvl.id}</span>
+            <div class="w-16 h-16 my-1">${getMonsterSVG(lvl.monsterType)}</div>
+            <span class="px-3.5 py-1 rounded-full bg-white border-2 border-slate-800 font-display font-bold text-sm">
+              ${opBadge}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      updateHomeRotaryHighlight();
+    }
+
+    function renderPauseModalText() {
+      const t = I18N[state.lang];
+      document.getElementById('pause-modal-title').textContent = t.pausedTitle;
+      document.getElementById('pause-modal-sub').textContent = t.pausedSub;
+      document.getElementById('pause-resume-label').textContent = t.resumeGame;
+      document.getElementById('pause-restart-label').textContent = t.restartLevel;
+      updateSoundButtonsUI();
+      document.getElementById('pause-lang-label').textContent = t.switchLang;
+      document.getElementById('pause-howto-label').textContent = t.howToPlay;
+      document.getElementById('pause-hid-label').textContent =
+        state.hidDevice && state.hidDevice.opened ? t.tidbitConnected : t.connectTidbit;
+      updatePauseRotaryHighlight();
+    }
+
+    function renderHowToText() {
+      const t = I18N[state.lang];
+      document.getElementById('howto-title').textContent = t.howToPlay;
+      document.getElementById('howto-gotit-btn').textContent = t.gotIt;
+      document.getElementById('howto-list').innerHTML = t.howtoItems
+        .map((item) => `<li>${item}</li>`)
+        .join('');
+    }
+
+    function renderGame() {
+      const cfg = getLevelConfig();
+      const t = I18N[state.lang];
+      const activePState = getActivePlayerState();
+      const activeMeta = PLAYERS[state.currentPlayerIndex];
+
+      document.getElementById('label-home').textContent = t.home;
+      document.getElementById('label-pause').textContent = t.pause;
+
+      document.getElementById('hud-level-title').textContent = `${t.levelWord} ${cfg.id}`;
+      const opText =
+        cfg.ops.length === 2
+          ? t.opBoth
+          : cfg.ops[0] === '+'
+            ? t.opAddOnly
+            : t.opSubOnly;
+      document.getElementById('hud-level-op-badge').textContent = opText;
+
+      const squadContainer = document.getElementById('hero-squad-container');
+      let squadHtml = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const isTurn = i === state.currentPlayerIndex;
+        const sizeCls =
+          state.playerCount === 1
+            ? 'w-24 h-28'
+            : isTurn
+              ? 'w-20 h-24 scale-110 -translate-y-1'
+              : 'w-14 h-18 opacity-65';
+        const ringCls =
+          state.playerCount > 1 && isTurn
+            ? 'rounded-2xl bg-amber-100/90 border-2 border-slate-900 px-1 shadow-[2px_2px_0_#232734]'
+            : '';
+
+        squadHtml += `
+          <div class="flex flex-col items-center transition-all duration-200 ${ringCls}">
+            <div id="arena-player-sprite-${i}" class="${sizeCls} animate-doodle-float" style="animation-delay: ${i * 0.2}s;">
+              ${getPlayerDoodleSVG(i, state.spriteFrame)}
+            </div>
+            ${
+              state.playerCount > 1
+                ? `<span class="font-display font-bold text-xs px-1.5 rounded-full ${isTurn ? 'bg-amber-300 text-slate-900' : 'text-slate-600'}">P${i + 1}</span>`
+                : ''
+            }
+          </div>
+        `;
+      }
+      squadContainer.innerHTML = squadHtml;
+
+      const turnPill = document.getElementById('active-player-pill');
+      turnPill.textContent = t.playerTurn(state.currentPlayerIndex + 1);
+      turnPill.style.backgroundColor = activeMeta.stroke;
+
+      document.getElementById('enemy-sprite').innerHTML = getMonsterSVG(cfg.monsterType);
+      document.getElementById('enemy-name-label').textContent = cfg.enemyName[state.lang];
+      document.getElementById('enemy-hp-word').textContent = t.hpWord;
+      document.getElementById('enemy-hp-text').textContent = `${state.enemyHp} / ${state.enemyMaxHp}`;
+
+      const pRotations = cfg.playerRotations[state.currentPlayerIndex % cfg.playerRotations.length];
+      document.getElementById('rotation-indicator').textContent = t.handRotation(
+        state.currentPlayerIndex + 1,
+        activePState.rotationIndex + 1,
+        pRotations.length
+      );
+
+      const hpSegs = document.getElementById('enemy-hp-segments');
+      const totalSegs = Math.min(state.enemyMaxHp, 20);
+      const filledSegs = Math.ceil((state.enemyHp / state.enemyMaxHp) * totalSegs);
+      let segHtml = '';
+      for (let i = 1; i <= totalSegs; i++) {
+        const filled = i <= filledSegs && state.enemyHp > 0;
+        segHtml += `<div class="flex-1 h-full rounded-xs ${filled ? 'bg-rose-500' : 'bg-transparent'} transition-all duration-200"></div>`;
+      }
+      hpSegs.innerHTML = segHtml;
+
+      // Past Equations Button
+      document.getElementById('past-equations-title').textContent = t.pastEquations;
+      document.getElementById('past-equations-sub').textContent = t.pastEquationsSub;
+      document.getElementById('past-equations-count').textContent = state.pastEquations.length;
+
+      // Goal Number & Max Cards
+      document.getElementById('goal-number-value').textContent = cfg.goal;
+      document.getElementById('goal-number-title').textContent = t.goalNumber;
+
+      document.getElementById('max-cards-value').textContent = cfg.maxCards;
+      document.getElementById('max-cards-title').textContent = t.maxCards;
+      const cardsInEqCount = getCardsInEquation().length;
+      let miniCardsHtml = '';
+      for (let i = 0; i < cfg.maxCards; i++) {
+        const usedSlot = i < cardsInEqCount;
+        miniCardsHtml += `<span class="w-5 h-6 rounded-sm border-2 border-slate-900 inline-block ${usedSlot ? 'bg-sky-500' : 'bg-white'}"></span>`;
+      }
+      document.getElementById('max-cards-icons').innerHTML = miniCardsHtml;
+
+      const emptyOpSymbol =
+        cfg.ops.length === 2 ? '+/−' : cfg.ops[0] === '+' ? '+' : '−';
+
+      const eqContainer = document.getElementById('equation-slots');
+      let slotsHtml = '';
+      for (let slotIdx = 0; slotIdx < cfg.maxCards; slotIdx++) {
+        const cardTok = getCardsInEquation()[slotIdx];
+        if (cardTok) {
+          slotsHtml += `
+            <div class="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl border-4 border-slate-900 bg-amber-100 shadow-[4px_4px_0_#232734] flex items-center justify-center font-display font-bold text-3xl sm:text-4xl text-slate-900">
+              ${cardTok.value}
+            </div>
+          `;
+        } else {
+          slotsHtml += `
+            <div class="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl border-3 border-dashed border-slate-400 bg-slate-50 flex items-center justify-center font-display font-bold text-2xl sm:text-3xl text-slate-400">
+              ?
+            </div>
+          `;
+        }
+
+        if (slotIdx < cfg.maxCards - 1) {
+          const opTok = state.tokens.filter((tk) => tk.type === 'op')[slotIdx];
+          if (opTok) {
+            const displayOp = opTok.value === '-' ? '−' : '+';
+            const opBg = opTok.value === '+' ? 'bg-emerald-200' : 'bg-sky-200';
+            slotsHtml += `
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-3 border-slate-900 ${opBg} flex items-center justify-center font-display font-bold text-2xl sm:text-3xl text-slate-900 shadow-[3px_3px_0_#232734]">
+                ${displayOp}
+              </div>
+            `;
+          } else {
+            slotsHtml += `
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-3 border-dashed border-slate-400 bg-white flex items-center justify-center font-display font-bold text-lg sm:text-xl text-slate-500">
+                ${emptyOpSymbol}
+              </div>
+            `;
+          }
+        }
+      }
+
+      const currentSum = evaluateTokens();
+      const cardsInEq = getCardsInEquation();
+      const lastTok = state.tokens[state.tokens.length - 1];
+      const isExactGoal =
+        cardsInEq.length >= 2 &&
+        lastTok &&
+        lastTok.type === 'card' &&
+        currentSum === cfg.goal;
+
+      slotsHtml += `
+        <div class="font-display font-bold text-3xl sm:text-4xl text-slate-700 mx-1">=</div>
+        <div class="px-5 h-16 sm:h-20 rounded-2xl border-4 border-slate-900 ${isExactGoal ? 'bg-emerald-300' : 'bg-slate-100'} flex items-center justify-center font-display font-bold text-3xl sm:text-4xl text-slate-900 min-w-[74px]">
+          ${currentSum === null ? '?' : currentSum}
+        </div>
+      `;
+      eqContainer.innerHTML = slotsHtml;
+
+      const opBtnWrap = document.getElementById('operator-buttons-container');
+      let opBtnsHtml = '';
+      if (cfg.ops.includes('+')) {
+        opBtnsHtml += `
+          <button
+            data-rotary="op-plus"
+            onclick="selectOperator('+')"
+            class="doodle-box doodle-btn bg-emerald-200 hover:bg-emerald-300 w-16 h-14 sm:w-20 sm:h-16 flex items-center justify-center font-display font-bold text-3xl sm:text-4xl text-slate-900"
+            title="Add (+)"
+          >
+            +
+          </button>
+        `;
+      }
+      if (cfg.ops.includes('-')) {
+        opBtnsHtml += `
+          <button
+            data-rotary="op-minus"
+            onclick="selectOperator('-')"
+            class="doodle-box doodle-btn bg-sky-200 hover:bg-sky-300 w-16 h-14 sm:w-20 sm:h-16 flex items-center justify-center font-display font-bold text-3xl sm:text-4xl text-slate-900"
+            title="Subtract (−)"
+          >
+            −
+          </button>
+        `;
+      }
+      opBtnWrap.innerHTML = opBtnsHtml;
+
+      document.getElementById('label-undo').textContent = t.undo;
+      document.getElementById('label-clear').textContent = t.clear;
+      document.getElementById('label-attack').textContent = t.attack;
+
+      const attackBtn = document.getElementById('btn-attack');
+      attackBtn.disabled = !isExactGoal;
+
+      const shouldAnimateCards = state.animateDeal;
+      state.animateDeal = false;
+
+      const handGrid = document.getElementById('hand-cards-grid');
+      handGrid.innerHTML = activePState.hand
+        .map((card, idx) => {
+          const ringClass = `ring-num-${card.value}`;
+          const usedStyle = card.used
+            ? 'opacity-35 scale-95 cursor-not-allowed bg-slate-100'
+            : 'doodle-btn bg-white hover:bg-amber-50';
+          const dealCls = shouldAnimateCards ? 'card-deal' : '';
+          const dealStyle = shouldAnimateCards ? `style="animation-delay: ${idx * 45}ms"` : '';
+
+          return `
+            <button
+              data-rotary="card-${idx}"
+              data-card-id="${card.id}"
+              onclick="selectHandCard('${card.id}')"
+              ${card.used ? 'disabled' : ''}
+              ${dealStyle}
+              class="doodle-box ${dealCls} ${usedStyle} p-2.5 sm:p-4 flex flex-col items-center justify-between min-h-[118px] sm:min-h-[146px]"
+            >
+              <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-full border-4 ${ringClass} flex items-center justify-center font-display font-bold text-2xl sm:text-4xl">
+                ${card.value}
+              </div>
+              ${renderCountingDots(card.value)}
+            </button>
+          `;
+        })
+        .join('');
+
+      updateRotaryHighlight();
+    }
+
+    function renderAll() {
+      if (state.screen === 'HOME') {
+        renderHome();
+        if (!document.getElementById('player-select-modal').classList.contains('hidden')) {
+          renderPlayerSelectModal();
+        }
+      } else {
+        renderGame();
+        if (state.paused) renderPauseModalText();
+        if (!document.getElementById('past-equations-modal').classList.contains('hidden')) {
+          renderPastEquationsModal();
+          updatePastModalRotaryHighlight();
+        }
+      }
+      if (!document.getElementById('howto-modal').classList.contains('hidden')) {
+        renderHowToText();
+      }
+    }
+
+    /* ==========================================================================
+       13. GAMEPLAY ROTARY ENCODER FOCUS RING & NAVIGATION
+       ========================================================================== */
+    function getRotaryTargets() {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return [];
+      const cards = [...document.querySelectorAll('#hand-cards-grid button:not(:disabled)')];
+      const ops = [...document.querySelectorAll('#operator-buttons-container button:not(:disabled)')];
+      const actions = [
+        document.getElementById('btn-undo'),
+        document.getElementById('btn-clear'),
+        document.getElementById('btn-attack'),
+        document.getElementById('btn-past-equations')
+      ].filter((el) => el && !el.disabled);
+
+      return [...cards, ...ops, ...actions];
+    }
+
+    function updateRotaryHighlight() {
+      document.querySelectorAll('#screen-game .rotary-focus').forEach((el) => el.classList.remove('rotary-focus'));
+      const targets = getRotaryTargets();
+      if (targets.length === 0) return;
+
+      if (state.rotaryIndex >= targets.length) state.rotaryIndex = 0;
+      if (state.rotaryIndex < 0) state.rotaryIndex = targets.length - 1;
+
+      targets[state.rotaryIndex].classList.add('rotary-focus');
+    }
+
+    function moveRotary(delta) {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return;
+      const targets = getRotaryTargets();
+      if (targets.length === 0) return;
+      state.rotaryIndex = (state.rotaryIndex + delta + targets.length) % targets.length;
+      playSound('tick');
+      updateRotaryHighlight();
+    }
+
+    function clickRotary() {
+      if (state.screen !== 'GAME' || state.paused || state.passingTurn) return;
+      const targets = getRotaryTargets();
+      if (targets.length === 0) return;
+      const active = targets[state.rotaryIndex];
+      if (active) active.click();
+    }
+
+    /* ==========================================================================
+       14. QMK / VIA WEBHID 4-LINE OLED INTEGRATION (AUTO-CONNECT + HOTPLUG)
+       ========================================================================== */
+    const TIDBIT_FILTERS = [{ usagePage: 0xff60, usage: 0x61 }];
+
+    async function attachTidbitDevice(device, playChime = false) {
+      if (!device) return;
+      state.hidDevice = device;
+      if (!state.hidDevice.opened) {
+        await state.hidDevice.open();
+      }
+      if (playChime) playSound('pick');
+      renderAll();
+      if (state.paused) await sendPauseToOLED();
+      else if (state.screen === 'GAME') await sendToControllerOLED();
+      else await sendHomeToOLED();
+    }
+
+    async function connectTidbitHID() {
+      if (!('hid' in navigator)) return;
+      try {
+        const devices = await navigator.hid.requestDevice({ filters: TIDBIT_FILTERS });
+        if (!devices.length) return;
+        await attachTidbitDevice(devices[0], true);
+      } catch (err) {
+        // User canceled device picker or no gesture available
+      }
+    }
+
+    async function autoConnectSavedTidbit(playChime = false) {
+      if (!('hid' in navigator)) return false;
+      try {
+        const devices = await navigator.hid.getDevices();
+        const match =
+          devices.find((d) =>
+            d.collections?.some((c) => c.usagePage === 0xff60 && c.usage === 0x61)
+          ) || devices[0];
+        if (match) {
+          await attachTidbitDevice(match, playChime);
+          return true;
+        }
+      } catch (err) {
+        // Ignore if unavailable
+      }
+      return false;
+    }
+
+    if ('hid' in navigator) {
+      autoConnectSavedTidbit(false);
+
+      navigator.hid.addEventListener('connect', async (e) => {
+        await attachTidbitDevice(e.device, true);
+      });
+
+      navigator.hid.addEventListener('disconnect', (e) => {
+        if (state.hidDevice === e.device) {
+          state.hidDevice = null;
+          renderAll();
+        }
+      });
+
+      const promptOnFirstGesture = async (e) => {
+        if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey)) return;
+        window.removeEventListener('pointerdown', promptOnFirstGesture);
+        window.removeEventListener('keydown', promptOnFirstGesture);
+
+        if (e.target && e.target.closest && e.target.closest('#home-hid-btn')) return;
+
+        if (!state.hidDevice && state.screen === 'HOME') {
+          const alreadyLinked = await autoConnectSavedTidbit(false);
+          if (!alreadyLinked) {
+            await connectTidbitHID();
+          }
+        }
+      };
+      window.addEventListener('pointerdown', promptOnFirstGesture);
+      window.addEventListener('keydown', promptOnFirstGesture);
+    }
+
+    async function sendOledLine(row, text) {
+      if (!state.hidDevice || !state.hidDevice.opened) return;
+      try {
+        const payload = new Uint8Array(32);
+        payload[0] = 0xf1;
+        payload[1] = row;
+        const cleanAscii = text
+          .replace(/−/g, '-')
+          .replace(/[^\x20-\x7E]/g, ' ')
+          .slice(0, 20)
+          .padEnd(20, ' ');
+        payload.set(new TextEncoder().encode(cleanAscii), 2);
+        await state.hidDevice.sendReport(0, payload);
+      } catch (err) {
+        // Ignore transient HID write issues
+      }
+    }
+
+    async function sendHomeToOLED() {
+      const homeLabels = [
+        'LEVEL 1 (+ ONLY)',
+        'LEVEL 2 (+ ONLY)',
+        'LEVEL 3 (- ONLY)',
+        'LEVEL 4 (- ONLY)',
+        'LEVEL 5 (+ AND -)',
+        state.sound ? 'SOUND: ON' : 'SOUND: MUTED',
+        `LANG: ${state.lang.toUpperCase()}`,
+        'HOW TO PLAY',
+        'CONNECT TIDBIT'
+      ];
+      const selected = homeLabels[state.homeRotaryIndex] || 'PICK LEVEL 1 - 5';
+      await sendOledLine(0, 'DOODLE MATH BATTLE');
+      await sendOledLine(1, 'HOME MENU');
+      await sendOledLine(2, `> ${selected}`);
+      await sendOledLine(3, 'PRESS KNOB = SELECT');
+    }
+
+    async function sendPauseToOLED() {
+      const pauseLabels = [
+        'RESUME GAME',
+        'RESTART LEVEL',
+        state.sound ? 'SOUND: ON' : 'SOUND: MUTED',
+        `LANG: ${state.lang.toUpperCase()}`,
+        'HOW TO PLAY',
+        'CONNECT TIDBIT'
+      ];
+      const selected = pauseLabels[state.pauseRotaryIndex] || 'RESUME GAME';
+      await sendOledLine(0, 'GAME PAUSED');
+      await sendOledLine(1, 'SETTINGS MENU');
+      await sendOledLine(2, `> ${selected}`);
+      await sendOledLine(3, 'PRESS KNOB = SELECT');
+    }
+
+    async function sendPlayerSelectToOLED() {
+      const lvl = LEVELS[state.pendingLevelIndex];
+      await sendOledLine(0, `LEVEL ${lvl.id} SELECTED`);
+      await sendOledLine(1, `PLAYERS: ${state.selectedPlayerCount}`);
+      await sendOledLine(2, 'TURN KNOB 1-4');
+      await sendOledLine(3, 'PRESS START');
+    }
+
+    async function sendPassTurnToOLED(damage, nextPlayerNum) {
+      await sendOledLine(0, `HIT! -${damage} HP`);
+      await sendOledLine(1, 'PASS CONTROLLER');
+      await sendOledLine(2, `TO PLAYER ${nextPlayerNum}`);
+      await sendOledLine(3, 'PRESS KNOB = READY');
+    }
+
+    async function sendToControllerOLED() {
+      const cfg = getLevelConfig();
+      const pState = getActivePlayerState();
+      const pTag = state.playerCount > 1 ? `P${state.currentPlayerIndex + 1} ` : '';
+      const opShort = cfg.ops.length === 2 ? '+/-' : cfg.ops[0];
+      const eqStr =
+        state.tokens.length === 0
+          ? `EQ: _ ${opShort} _`
+          : 'EQ: ' + state.tokens.map((t) => t.value).join('');
+      const unusedVals = pState.hand
+        .filter((c) => !c.used)
+        .map((c) => c.value)
+        .join(' ');
+
+      await sendOledLine(0, `${pTag}LVL${cfg.id}(${opShort}) HP:${state.enemyHp}/${state.enemyMaxHp}`);
+      await sendOledLine(1, `GOAL:${cfg.goal}  MAX:${cfg.maxCards} CARDS`);
+      await sendOledLine(2, eqStr);
+      await sendOledLine(3, `HAND: ${unusedVals}`);
+    }
+
+    /* ==========================================================================
+       15. KEYBOARD & TIDBIT HARDWARE SHORTCUTS (ALL SCREENS & MODALS)
+       ========================================================================== */
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      // PAUSE ICON (P or R): Tap (<0.5s) = Settings Menu; Hold (0.5s popup -> 1.5s) = Restart Level
+      if (e.key === 'p' || e.key === 'P' || e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        if (!e.repeat && state.screen === 'GAME') {
+          startPauseHold();
+        }
+        return;
+      }
+
+      if (e.repeat) return;
+
+      const playerSelectOpen = !document.getElementById('player-select-modal').classList.contains('hidden');
+      const howtoOpen = !document.getElementById('howto-modal').classList.contains('hidden');
+      const pastEqOpen = !document.getElementById('past-equations-modal').classList.contains('hidden');
+      const victoryOpen = !document.getElementById('victory-modal').classList.contains('hidden');
+
+      // 1. DOOR ICON (Escape)
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (howtoOpen) {
+          closeHowToPlayModal();
+        } else if (pastEqOpen) {
+          closePastEquationsModal();
+        } else if (playerSelectOpen) {
+          closePlayerSelectModal();
+        } else if (state.paused) {
+          closePauseModal();
+        } else if (state.screen === 'GAME') {
+          goHome();
+        }
+        return;
+      }
+
+      // MUTE SHORTCUT (M)
+      if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        toggleSound();
+        return;
+      }
+
+      // HOW TO PLAY SHORTCUT (H or ?)
+      if (e.key === 'h' || e.key === 'H' || e.key === '?') {
+        e.preventDefault();
+        if (howtoOpen) closeHowToPlayModal();
+        else openHowToPlayModal();
+        return;
+      }
+
+      // 2. HOW TO PLAY MODAL ROUTING
+      if (howtoOpen) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          closeHowToPlayModal();
+        }
+        return;
+      }
+
+      // 2b. PAST EQUATIONS MODAL ROUTING (TIDBIT Rotary + Click)
+      if (pastEqOpen) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === '[') {
+          e.preventDefault();
+          movePastModalRotary(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ']') {
+          e.preventDefault();
+          movePastModalRotary(1);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          clickPastModalRotary();
+          return;
+        }
+        return;
+      }
+
+      // 3. MULTIPLAYER "PASS CONTROLLER" MODAL ROUTING
+      if (state.passingTurn) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          confirmPassTurn();
+        }
+        return;
+      }
+
+      // 4. PLAYER COUNT SELECTION MODAL ROUTING (1-4 Players)
+      if (playerSelectOpen) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === '[') {
+          e.preventDefault();
+          movePlayerSelectRotary(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ']') {
+          e.preventDefault();
+          movePlayerSelectRotary(1);
+          return;
+        }
+        if (/^[1-4]$/.test(e.key)) {
+          e.preventDefault();
+          choosePlayerCount(parseInt(e.key, 10), true);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          clickPlayerSelectRotary();
+          return;
+        }
+        return;
+      }
+
+      // 5. VICTORY MODAL ROUTING
+      if (victoryOpen) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === '[') {
+          e.preventDefault();
+          moveVictoryRotary(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ']') {
+          e.preventDefault();
+          moveVictoryRotary(1);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          clickVictoryRotary();
+          return;
+        }
+        return;
+      }
+
+      // 6. SETTINGS / PAUSE MENU ROUTING
+      if (state.paused) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === '[') {
+          e.preventDefault();
+          movePauseRotary(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ']') {
+          e.preventDefault();
+          movePauseRotary(1);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          clickPauseRotary();
+          return;
+        }
+        return;
+      }
+
+      // 7. HOME SCREEN ROUTING
+      if (state.screen === 'HOME') {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === '[') {
+          e.preventDefault();
+          moveHomeRotary(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ']') {
+          e.preventDefault();
+          moveHomeRotary(1);
+          return;
+        }
+        if (/^[1-5]$/.test(e.key)) {
+          e.preventDefault();
+          openPlayerSelectModal(parseInt(e.key, 10) - 1);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          clickHomeRotary();
+          return;
+        }
+        return;
+      }
+
+      // 8. GAMEPLAY SCREEN ROUTING
+      if (e.key === 'ArrowLeft' || e.key === '[') {
+        e.preventDefault();
+        moveRotary(-1);
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === ']') {
+        e.preventDefault();
+        moveRotary(1);
+        return;
+      }
+
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const cfg = getLevelConfig();
+        const cardsInEq = getCardsInEquation();
+        if (
+          cardsInEq.length >= 2 &&
+          state.tokens[state.tokens.length - 1]?.type === 'card' &&
+          evaluateTokens() === cfg.goal
+        ) {
+          submitEquation();
+          return;
+        }
+        clickRotary();
+        return;
+      }
+
+      // TRASH CAN ICON -> Undo last change (Backspace)
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        undoLastToken();
+        return;
+      }
+
+      // MUG ICON -> Return equation box cards to hand (Delete or C)
+      if (e.key === 'Delete' || e.key === 'c' || e.key === 'C') {
+        e.preventDefault();
+        clearEquation();
+        return;
+      }
+
+      // Operation Keys (+ and -)
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        selectOperator('+');
+        return;
+      }
+      if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        selectOperator('-');
+        return;
+      }
+
+      // Numpad 0-9 (0 = 10, plus 900ms 1 + 0 = 10 buffer)
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        const pState = getActivePlayerState();
+        const now = Date.now();
+        if (e.key === '0' && state.lastDigitBuffer === '1' && now - state.lastDigitTime < 900) {
+          const hasTen = pState.hand.find((c) => !c.used && c.value === 10);
+          if (hasTen) {
+            const lastTok = state.tokens[state.tokens.length - 1];
+            if (lastTok && lastTok.type === 'card' && lastTok.value === 1) {
+              const prevOne = pState.hand.find((c) => c.id === lastTok.cardId);
+              if (prevOne) prevOne.used = false;
+              state.tokens.pop();
+              if (
+                state.tokens.length > 0 &&
+                state.tokens[state.tokens.length - 1].type === 'op'
+              ) {
+                state.tokens.pop();
+              }
+            }
+            selectHandCard(hasTen.id);
+            state.lastDigitBuffer = '';
+            return;
+          }
+        }
+
+        state.lastDigitBuffer = e.key;
+        state.lastDigitTime = now;
+
+        const digit = parseInt(e.key, 10);
+        if (digit === 0) {
+          if (!selectCardByNumber(10)) playSound('boop');
+        } else {
+          if (!selectCardByNumber(digit)) playSound('boop');
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'p' || e.key === 'P' || e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        endPauseHold();
+      }
+    });
+
+    // Initialize Home Screen on load
+    renderAll();
+  </script>
+</body>
+</html>
